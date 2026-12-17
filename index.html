@@ -502,6 +502,32 @@ input[type=range]{
 .script-text{font-size:12.5px;color:var(--text);line-height:1.45;}
 .script-sfx{font-size:11px;color:var(--cyan);}
 .hidden-input{display:none;}
+.seg-group{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px;
+  background:#0a1224;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:3px;
+  flex:1;
+}
+.seg-btn{
+  appearance:none;
+  border:none;
+  background:transparent;
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  padding:6px 4px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.seg-btn.active{
+  background:rgba(56,189,248,0.22);
+  color:#e0f2fe;
+  box-shadow:inset 0 0 0 1px rgba(56,189,248,0.45);
+}
 
 /* Clean Screen recording overlay */
 .clean-overlay{
@@ -610,6 +636,15 @@ input[type=range]{
         <button class="chip-toggle on" id="toggleMusic" type="button">Музыка</button>
         <button class="chip-toggle" id="toggleSafe" type="button">Сетка Reels</button>
       </div>
+
+      <div class="ctrl-row">
+        <span class="card-sub" style="white-space:nowrap">Темп сцен:</span>
+        <div class="seg-group" id="durScaleGroup">
+          <button class="seg-btn active" data-scale="1" type="button">1.0× норма</button>
+          <button class="seg-btn" data-scale="1.2" type="button">1.2× (+20%)</button>
+          <button class="seg-btn" data-scale="1.4" type="button">1.4× (+40%)</button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -642,7 +677,13 @@ input[type=range]{
         <input class="hidden-input" type="file" id="voiceFileInput" accept="audio/*">
         <button class="btn btn-sm btn-red" id="voiceClearBtn" type="button" style="display:none">✕</button>
       </div>
-      <div class="note" id="exportStatus">Если мобильный браузер не сохраняет файл напрямую, нажмите «Чистый экран» (отсчёт 3-2-1) и запишите экран телефона — сразу получите MP4 для CapCut.</div>
+      <div class="ctrl-row">
+        <label class="btn btn-sm btn-grow" for="fixMp4Input" style="margin:0;border-color:rgba(250,204,21,0.38);color:#fde68a">
+          🛠 Починить старый MP4 (00:01) из галереи
+        </label>
+        <input class="hidden-input" type="file" id="fixMp4Input" accept="video/mp4,.mp4">
+      </div>
+      <div class="note" id="exportStatus">Экспорт автоматически пересобирает MP4 и прописывает точную длительность, чтобы галерея и CapCut видели весь ролик. Если браузер ограничивает скачивание — используйте «Чистый экран».</div>
     </div>
   </section>
 
@@ -685,7 +726,7 @@ input[type=range]{
   <!-- TAB 3: CARTRIDGES -->
   <section class="panel" id="tab-carts">
     <div class="card">
-      <div class="card-title"><span>Библиотека роликов</span><span class="card-sub" id="cartCount">2 шт.</span></div>
+      <div class="card-title"><span>Библиотека роликов</span><span class="card-sub" id="cartCount">3 шт.</span></div>
       <div id="cartList" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
 
@@ -1200,7 +1241,8 @@ var state = {
   musicMode: "science",
   ccOn: true,
   safeOn: false,
-  watermark: "@sm.doroshen"
+  watermark: "@sm.doroshen",
+  durScale: 1
 };
 
 function initAudio(){
@@ -1374,9 +1416,9 @@ function stopMusicLoop(){
 
 /* ==================== 4. BUILT-IN CARTRIDGES (SCIENTIFIC & CLEAN) ==================== */
 var BUILTIN_CARTRIDGES = [
-  /* ---------- CARTRIDGE 1: OIL, WAX & LACQUER (60s, 8 SCENES) ---------- */
+  /* ---------- CARTRIDGE 1: OIL, WAX & LACQUER (~78s, 8 SCENES) ---------- */
   {
-    id: "wood_finish_60s",
+    id: "wood_finish_v2",
     title: "Масло, воск и лак",
     subtitle: "Физика и химия защиты дерева",
     badge: "ХИМИЯ ЗАЩИТЫ",
@@ -1387,39 +1429,33 @@ var BUILTIN_CARTRIDGES = [
         title: "Почему голое дерево уязвимо",
         tag: "КАПИЛЛЯРЫ",
         color: "#38bdf8",
-        dur: 7,
-        sub: "Без защиты древесина работает как губка: открытые поры мгновенно втягивают воду, жир и грязь.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.1, id:"droplet" }, { t:2.2, id:"absorb" }, { t:3.4, id:"droplet" }],
+        dur: 10,
+        sub: "Без защиты древесина ведёт себя как губка: внутри тысячи открытых пор и капилляров. Любая капля воды, жира или кофе мгновенно втягивается вглубь, оставляя пятна и вызывая разбухание волокон.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.1, id:"droplet" }, { t:2.6, id:"absorb" }, { t:4.2, id:"droplet" }, { t:6.0, id:"absorb" }],
         draw: function(ctx, lt, dur, sdk){
           sdk.glow(ctx, 326, 290, 250, "rgba(56,189,248,0.14)");
-          // Surface label
           sdk.text(ctx, "ОТКРЫТЫЕ ПОРЫ И КАПИЛЛЯРЫ", 326, 46, 17, "#bae6fd", 800);
-          // Wood block
           var bx = 96, by = 220, bw = 460, bh = 250;
           sdk.fillRR(ctx, bx, by, bw, bh, 18, "#8c572b");
           sdk.strokeRR(ctx, bx, by, bw, bh, 18, "#c2854c", 3);
-          // 5 vertical capillary channels
           var cols = [160, 243, 326, 409, 492];
           for(var i=0; i<cols.length; i++){
             var cx = cols[i];
             sdk.fillRR(ctx, cx - 18, by, 36, bh - 12, 10, "#3b2310");
-            // Absorbing water inside
-            var fillP = sdk.easeOut(sdk.prog(lt, 0.9 + i*0.25, 4.6 + i*0.2));
+            var fillP = sdk.easeOut(sdk.prog(lt, 1.1 + i*0.32, 6.2 + i*0.25));
             if(fillP > 0.01){
               var fh = fillP * (bh - 30);
               sdk.fillRR(ctx, cx - 14, by + 2, 28, fh, 8, i%2===0 ? "rgba(56,189,248,0.78)" : "rgba(180,120,60,0.72)");
             }
           }
-          // Falling droplets into pores
           for(var j=0; j<5; j++){
-            var dp = sdk.prog(lt, 0.2 + j*0.45, 2.2 + j*0.45);
+            var dp = sdk.prog(lt, 0.3 + j*0.55, 2.8 + j*0.55);
             if(dp < 1){
               var dy = sdk.lerp(90, 224, dp*dp);
               sdk.droplet(ctx, cols[j], dy, 13, j%2===0 ? "#38bdf8" : "#a16207");
             }
           }
-          // Arrows showing suction force
-          var ap = sdk.easeOut(sdk.prog(lt, 1.5, 2.8));
+          var ap = sdk.easeOut(sdk.prog(lt, 1.8, 3.6));
           if(ap > 0.05){
             sdk.arrow(ctx, 160, 145, 160, 145 + ap*60, "#38bdf8", 4, 12);
             sdk.arrow(ctx, 326, 145, 326, 145 + ap*60, "#38bdf8", 4, 12);
@@ -1433,22 +1469,19 @@ var BUILTIN_CARTRIDGES = [
         title: "Масло: пропитка вглубь",
         tag: "ФИЗИКА",
         color: "#fbbf24",
-        dur: 8,
-        sub: "Молекулы масла уходят внутрь верхних пор на 0.5–2 мм и не образуют толстую корку сверху.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:0.9, id:"pour" }, { t:2.2, id:"absorb" }, { t:4.0, id:"tick" }],
+        dur: 10,
+        sub: "Масло работает не снаружи, а изнутри. Его молекулы проникают в верхние поры на глубину до двух миллиметров и занимают пустоты, сохраняя живой рельеф и теплоту дерева без толстой корки.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.1, id:"pour" }, { t:2.8, id:"absorb" }, { t:5.0, id:"tick" }, { t:7.2, id:"pop" }],
         draw: function(ctx, lt, dur, sdk){
           sdk.glow(ctx, 326, 300, 260, "rgba(251,191,36,0.14)");
           var bx = 96, by = 190, bw = 460, bh = 270;
-          // Wood base
           sdk.fillRR(ctx, bx, by, bw, bh, 18, "#8c572b");
-          // Upper oil-soaked zone
-          var soak = sdk.easeInOut(sdk.prog(lt, 0.8, 4.5));
+          var soak = sdk.easeInOut(sdk.prog(lt, 1.0, 5.8));
           var soakH = 128 * soak;
           if(soakH > 2){
             sdk.fillRR(ctx, bx, by, bw, soakH, 14, "rgba(217,119,6,0.75)");
           }
           sdk.strokeRR(ctx, bx, by, bw, bh, 18, "#d99d62", 3);
-          // Vessel pores
           var cols = [165, 246, 326, 406, 487];
           for(var i=0; i<cols.length; i++){
             sdk.fillRR(ctx, cols[i]-14, by+2, 28, bh-18, 8, "rgba(40,22,8,0.72)");
@@ -1457,14 +1490,12 @@ var BUILTIN_CARTRIDGES = [
               sdk.fillRR(ctx, cols[i]-12, by+2, 24, oh, 6, "#fbbf24");
             }
           }
-          // Thin oil drops descending
           for(var j=0; j<5; j++){
-            var dp = sdk.prog(lt, 0.3 + j*0.2, 2.2 + j*0.2);
+            var dp = sdk.prog(lt, 0.35 + j*0.28, 2.8 + j*0.28);
             if(dp < 1){
               sdk.droplet(ctx, cols[j], sdk.lerp(95, 192, dp), 12, "#fbbf24");
             }
           }
-          // Dimension line for 0.5-2 mm
           if(soak > 0.3){
             sdk.doubleArrow(ctx, 64, by, 64, by + 126*soak, "#facc15", 3);
             sdk.badge(ctx, 64, by - 26, "0.5–2 мм", "#facc15", "#0b1121", 13);
@@ -1478,17 +1509,15 @@ var BUILTIN_CARTRIDGES = [
         title: "Полимеризация с кислородом",
         tag: "ХИМИЯ · ×1000",
         color: "#facc15",
-        dur: 8,
-        sub: "Высыхающие масла реагируют с кислородом O₂ и сшиваются в прочную эластичную сетку прямо внутри пор.",
-        sfx: [{ t:0.2, id:"zoom_in" }, { t:1.4, id:"bubble" }, { t:2.8, id:"bond" }, { t:4.2, id:"bond" }, { t:5.6, id:"shield" }],
+        dur: 10,
+        sub: "Высыхающие масла не просто испаряются из пор. Их молекулы вступают в реакцию с кислородом воздуха и сшиваются между собой в прочную эластичную сетку прямо внутри древесины.",
+        sfx: [{ t:0.2, id:"zoom_in" }, { t:1.6, id:"bubble" }, { t:3.2, id:"bond" }, { t:4.8, id:"bond" }, { t:6.4, id:"shield" }],
         draw: function(ctx, lt, dur, sdk){
           sdk.glow(ctx, 326, 280, 260, "rgba(250,204,21,0.12)");
           sdk.loupe(ctx, 326, 265, 198, "×1000 В ПОРЕ", function(c){
-            // Wood cell wall tint
             c.fillStyle = "#3f2612";
             c.fillRect(100, 50, 460, 440);
-            var bondP = sdk.easeInOut(sdk.prog(lt, 2.2, 5.8));
-            // 3 horizontal fatty-acid oil chains
+            var bondP = sdk.easeInOut(sdk.prog(lt, 2.6, 7.6));
             var ys = [195, 270, 345];
             for(var r=0; r<3; r++){
               c.strokeStyle = bondP > 0.3 ? "#22c55e" : "#fbbf24";
@@ -1499,16 +1528,14 @@ var BUILTIN_CARTRIDGES = [
               c.moveTo(185, ys[r] + wob);
               c.quadraticCurveTo(326, ys[r] - wob, 465, ys[r] + wob*0.6);
               c.stroke();
-              // Chain nodes
               var xs = [215, 288, 362, 435];
               for(var k=0; k<xs.length; k++){
                 sdk.molecule(c, xs[k], ys[r] + (k%2===0?0.3:-0.3)*wob, 12, bondP > 0.5 ? "#4ade80" : "#facc15", "");
               }
             }
-            // Cross-links (O2 bridges) forming!
             var ox = [252, 326, 400];
             for(var m=0; m<ox.length; m++){
-              var op = sdk.easeOut(sdk.prog(lt, 2.2 + m*0.7, 3.6 + m*0.7));
+              var op = sdk.easeOut(sdk.prog(lt, 2.8 + m*0.9, 4.6 + m*0.9));
               if(op > 0.01){
                 c.strokeStyle = "rgba(56,189,248," + op.toFixed(2) + ")";
                 c.lineWidth = 5;
@@ -1520,18 +1547,17 @@ var BUILTIN_CARTRIDGES = [
                 sdk.molecule(c, ox[m], 308, 13*op, "#38bdf8", "O₂");
               }
             }
-            // Incoming O2 molecules seamlessly meeting each cross-link site
             var startsX = [210, 326, 440];
             var startsY = [115, 100, 115];
             for(var inc=0; inc<3; inc++){
-              var arriveT = 2.2 + inc*0.7;
+              var arriveT = 2.8 + inc*0.9;
               if(lt < arriveT){
-                var ap = sdk.easeInOut(sdk.prog(lt, 0.25 + inc*0.35, arriveT));
+                var ap = sdk.easeInOut(sdk.prog(lt, 0.3 + inc*0.45, arriveT));
                 sdk.molecule(c, sdk.lerp(startsX[inc], ox[inc], ap), sdk.lerp(startsY[inc], 232, ap), 14, "#38bdf8", "O₂");
               }
             }
           });
-          var cured = sdk.easeOut(sdk.prog(lt, 2.5, 6.2));
+          var cured = sdk.easeOut(sdk.prog(lt, 2.8, 8.0));
           sdk.meter(ctx, 116, 495, 420, 18, cured, cured > 0.7 ? "#22c55e" : "#facc15", "Сшивка полимерной сетки", Math.round(cured*100) + "%");
           sdk.text(ctx, "Полное отверждение занимает от нескольких дней до недель", 326, 535, 13.5, "#94a3b8", 600);
         }
@@ -1540,9 +1566,9 @@ var BUILTIN_CARTRIDGES = [
         title: "Лак: жёсткая плёнка сверху",
         tag: "БАРЬЕР",
         color: "#a78bfa",
-        dur: 8,
-        sub: "Лак почти не заходит вглубь — он создаёт сплошной стеклянный панцирь толщиной 40–100 микрон поверх дерева.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.2, id:"shield" }, { t:2.6, id:"tick" }, { t:3.8, id:"tick" }, { t:5.0, id:"click_tech" }],
+        dur: 10,
+        sub: "Лак почти не заходит в структуру волокон. Он застывает сверху в сплошной полимерный панцирь толщиной 40–100 микрон, который надёжно отсекает воду, жир и бытовые пятна.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"shield" }, { t:3.0, id:"tick" }, { t:4.5, id:"tick" }, { t:6.0, id:"click_tech" }],
         draw: function(ctx, lt, dur, sdk){
           sdk.glow(ctx, 326, 280, 250, "rgba(167,139,250,0.16)");
           var bx = 96, by = 240, bw = 460, bh = 230;
@@ -1551,22 +1577,19 @@ var BUILTIN_CARTRIDGES = [
           for(var i=0; i<cols.length; i++){
             sdk.fillRR(ctx, cols[i]-14, by+2, 28, bh-16, 8, "#3b2310");
           }
-          // Solid film layer forming on top
-          var fp = sdk.easeOut(sdk.prog(lt, 0.5, 2.2));
+          var fp = sdk.easeOut(sdk.prog(lt, 0.6, 2.8));
           var filmW = bw * fp;
           if(filmW > 8){
             sdk.fillRR(ctx, bx, by - 46, filmW, 46, 12, "rgba(167,139,250,0.72)");
             sdk.strokeRR(ctx, bx, by - 46, filmW, 46, 12, "#ddd6fe", 3);
-            // Glass sheen stripe
             ctx.save();
             ctx.fillStyle = "rgba(255,255,255,0.28)";
             ctx.fillRect(bx + 18, by - 36, Math.max(0, filmW - 36), 8);
             ctx.restore();
           }
-          // Water droplets bouncing off!
           var bXs = [190, 326, 460];
           for(var j=0; j<3; j++){
-            var bp = sdk.prog(lt, 2.2 + j*0.7, 3.8 + j*0.7);
+            var bp = sdk.prog(lt, 2.8 + j*0.9, 4.9 + j*0.9);
             var dy = bp < 0.5 ? sdk.lerp(72, 178, bp*2) : sdk.lerp(178, 108, (bp-0.5)*2);
             var dx = bp < 0.5 ? bXs[j] : bXs[j] + (j-1)*38*(bp-0.5)*2;
             if(bp > 0.01 && bp < 0.99){
@@ -1588,47 +1611,41 @@ var BUILTIN_CARTRIDGES = [
         title: "Царапина и движение дерева",
         tag: "СТРЕСС-ТЕСТ",
         color: "#ef4444",
-        dur: 8,
-        sub: "Масло легко лечится точечно. А под трещину в лаке заходит влага — и плёнка начинает отслаиваться.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"crack" }, { t:3.0, id:"droplet" }, { t:4.2, id:"warning" }, { t:5.6, id:"success" }],
+        dur: 10,
+        sub: "Разница хорошо видна после первой царапины. Эластичное масло обновляют точечно без снятия старого слоя. А под трещину в лаке заходит влага — и плёнка отслаивается, требуя полной перешлифовки.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"crack" }, { t:3.6, id:"droplet" }, { t:5.0, id:"warning" }, { t:7.0, id:"success" }],
         draw: function(ctx, lt, dur, sdk){
-          // TOP PANEL: OIL
           sdk.card(ctx, 26, 30, 600, 224, "rgba(34,197,94,0.45)");
           sdk.badge(ctx, 136, 62, "МАСЛО · РЕМОНТ", "#22c55e", "#0b1121", 14);
           sdk.fillRR(ctx, 56, 118, 540, 108, 12, "#8c572b");
           sdk.fillRR(ctx, 56, 118, 540, 50, 10, "rgba(251,191,36,0.68)");
-          // Small scratch & spot repair
-          var healP = sdk.easeOut(sdk.prog(lt, 4.2, 6.2));
+          var healP = sdk.easeOut(sdk.prog(lt, 5.2, 7.6));
           if(healP < 0.99){
             ctx.strokeStyle = "rgba(30,16,6," + (1 - healP).toFixed(2) + ")";
             ctx.lineWidth = 6;
             ctx.beginPath(); ctx.moveTo(310, 118); ctx.lineTo(328, 146); ctx.stroke();
           }
-          if(lt > 3.6 && lt < 5.5){
-            var hp = sdk.prog(lt, 3.6, 4.6);
+          if(lt > 4.4 && lt < 6.8){
+            var hp = sdk.prog(lt, 4.4, 5.6);
             sdk.droplet(ctx, 320, sdk.lerp(72, 114, hp), 11, "#fbbf24");
           }
           sdk.check(ctx, 582, 62, 22, "#22c55e");
           sdk.text(ctx, healP > 0.5 ? "Обновил каплей масла — следа нет" : "Появилась царапина", 392, 62, 14.5, "#bbf7d0", 700, "center", 308);
 
-          // BOTTOM PANEL: LACQUER
           sdk.card(ctx, 26, 286, 600, 234, "rgba(239,68,68,0.5)");
           sdk.badge(ctx, 142, 318, "ЛАК · ОТСЛОЕНИЕ", "#ef4444", "#fff", 14);
           sdk.fillRR(ctx, 56, 398, 540, 96, 12, "#8c572b");
-          var peel = sdk.easeOut(sdk.prog(lt, 2.2, 5.5));
-          // Left film
+          var peel = sdk.easeOut(sdk.prog(lt, 2.8, 7.0));
           sdk.fillRR(ctx, 56, 370, 248, 28, 6, "rgba(167,139,250,0.82)");
-          // Right peeling flap
           ctx.save();
           ctx.translate(340, 398);
           ctx.rotate(-0.42 * peel);
           sdk.fillRR(ctx, 0, -28, 256, 28, 6, "rgba(167,139,250,0.82)");
           ctx.restore();
-          // Moisture seeping under crack
-          if(lt > 1.8){
-            var wp = sdk.easeOut(sdk.prog(lt, 1.8, 4.8));
+          if(lt > 2.2){
+            var wp = sdk.easeOut(sdk.prog(lt, 2.2, 6.2));
             sdk.fillRR(ctx, 304, 394, 40 + 130*wp, 10, 4, "#38bdf8");
-            sdk.droplet(ctx, 322, sdk.lerp(334, 384, clamp((lt-1.8)/0.8,0,1)), 10, "#38bdf8");
+            sdk.droplet(ctx, 322, sdk.lerp(334, 384, clamp((lt-2.2)/1.0,0,1)), 10, "#38bdf8");
           }
           sdk.cross(ctx, 582, 318, 22, "#ef4444");
           sdk.text(ctx, "Влага под плёнкой — шлифовать всё", 396, 318, 14, "#fecaca", 700, "center", 300);
@@ -1638,17 +1655,14 @@ var BUILTIN_CARTRIDGES = [
         title: "Воск: гладкость и тепло",
         tag: "ЭФФЕКТ ЛОТОСА",
         color: "#fde68a",
-        dur: 7,
-        sub: "Воск заполняет лишь микронеровности: вода скатывается шариком, но при нагреве выше 60–65°C воск мягчает.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.3, id:"droplet" }, { t:3.0, id:"sizzle" }, { t:4.5, id:"warning" }],
+        dur: 9,
+        sub: "Воск заполняет лишь верхние микронеровности. Он даёт приятный шёлковый блеск и заставляет воду скатываться шариком, но быстрее стирается и мягчает при нагреве выше 60–65°C.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.6, id:"droplet" }, { t:3.8, id:"sizzle" }, { t:5.8, id:"warning" }],
         draw: function(ctx, lt, dur, sdk){
-          // Left half: Lotus effect
           sdk.card(ctx, 24, 52, 294, 444, "rgba(253,230,138,0.4)");
           sdk.badge(ctx, 171, 88, "ХОЛОД · 22°C", "#fde68a", "#0b1121", 14);
           sdk.fillRR(ctx, 54, 300, 234, 140, 14, "#8c572b");
-          // Thin wax layer
           sdk.fillRR(ctx, 54, 286, 234, 18, 6, "#fde68a");
-          // Round beading droplet
           var rx = 171 + Math.sin(lt*2.1)*18;
           ctx.save();
           ctx.fillStyle = "#38bdf8";
@@ -1663,18 +1677,14 @@ var BUILTIN_CARTRIDGES = [
           sdk.text(ctx, "Капля скатывается", 171, 178, 16, "#bae6fd", 700);
           sdk.text(ctx, "Шёлковый блеск", 171, 466, 15, "#fde68a", 700);
 
-          // Right half: Heat ~65C
           sdk.card(ctx, 334, 52, 294, 444, "rgba(249,115,22,0.45)");
-          var hp = sdk.easeInOut(sdk.prog(lt, 1.5, 5.2));
+          var hp = sdk.easeInOut(sdk.prog(lt, 2.0, 6.8));
           var temp = Math.round(sdk.lerp(22, 65, hp));
           sdk.badge(ctx, 481, 88, "НАГРЕВ · " + temp + "°C", hp > 0.7 ? "#ef4444" : "#f97316", "#fff", 14);
           sdk.fillRR(ctx, 364, 300, 234, 140, 14, "#8c572b");
-          // Melting wax thinning
           sdk.fillRR(ctx, 364, 286 + hp*9, 234, Math.max(6, 18 - hp*10), 4, "#facc15");
-          // Thermometer bar
           sdk.fillRR(ctx, 464, 134, 34, 130, 17, "rgba(148,163,184,0.22)");
           sdk.fillRR(ctx, 468, 134 + (1-hp)*102, 26, 28 + hp*102, 13, hp > 0.7 ? "#ef4444" : "#f97316");
-          // Heat wavy lines
           ctx.strokeStyle = "rgba(249,115,22," + (0.25 + hp*0.65).toFixed(2) + ")";
           ctx.lineWidth = 3;
           for(var w=0; w<3; w++){
@@ -1691,9 +1701,9 @@ var BUILTIN_CARTRIDGES = [
         title: "Сравнение в цифрах",
         tag: "ТАБЛИЦА",
         color: "#38bdf8",
-        dur: 7,
-        sub: "Ни одно покрытие не идеально во всём: выбор зависит от воды, износа и нужного тактильного эффекта.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.0, id:"tick" }, { t:2.0, id:"tick" }, { t:3.0, id:"tick" }],
+        dur: 9,
+        sub: "Идеального состава на все случаи нет. Масло лидирует по простоте ремонта, воск даёт максимум живого ощущения, а лак создаёт самый стойкий барьер против влаги и пятен.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"tick" }, { t:2.8, id:"tick" }, { t:4.2, id:"tick" }],
         draw: function(ctx, lt, dur, sdk){
           var rows = [
             { name:"МАСЛО", c:"#fbbf24", y:62,  b:[0.62, 0.95, 0.92], l:["Средняя", "Локально легко", "Живое дерево"] },
@@ -1703,7 +1713,7 @@ var BUILTIN_CARTRIDGES = [
           var crit = ["Защита от воды", "Ремонт царапин", "Живая текстура"];
           for(var r=0; r<3; r++){
             var row = rows[r];
-            var rp = sdk.easeOut(sdk.prog(lt, 0.2 + r*0.7, 1.8 + r*0.7));
+            var rp = sdk.easeOut(sdk.prog(lt, 0.3 + r*1.0, 2.4 + r*1.0));
             sdk.card(ctx, 26, row.y, 600, 134, row.c + "66");
             sdk.badge(ctx, 98, row.y + 67, row.name, row.c, "#0b1121", 16);
             for(var k=0; k<3; k++){
@@ -1720,9 +1730,9 @@ var BUILTIN_CARTRIDGES = [
         title: "3 правила выбора мастера",
         tag: "ВЫВОД",
         color: "#22c55e",
-        dur: 7,
-        sub: "Для контакта с едой — масло и воск. Для резьбы — масло-воск. Для воды и износа — полимерный лак.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.0, id:"success" }, { t:2.2, id:"success" }, { t:3.4, id:"success" }, { t:5.0, id:"sweep_end" }],
+        dur: 10,
+        sub: "Для посуды и досок бери пищевое масло с пчелиным воском. Для резьбы и панно идеально масло-воск. Для сильного износа и воды — полимерный лак. И всегда закрывай все стороны и торцы.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"success" }, { t:3.2, id:"success" }, { t:5.0, id:"success" }, { t:7.2, id:"sweep_end" }],
         draw: function(ctx, lt, dur, sdk){
           var items = [
             { num:"1", title:"ДОСКИ И ПОСУДА", desc:"Пищевое масло + пчелиный воск сверху", c:"#fbbf24", y:66 },
@@ -1731,7 +1741,7 @@ var BUILTIN_CARTRIDGES = [
           ];
           for(var i=0; i<3; i++){
             var it = items[i];
-            var p = sdk.easeOutBack(sdk.prog(lt, 0.3 + i*0.9, 1.4 + i*0.9));
+            var p = sdk.easeOutBack(sdk.prog(lt, 0.4 + i*1.3, 1.8 + i*1.3));
             var sc = 0.85 + 0.15*p;
             ctx.save();
             ctx.translate(326, it.y + 56);
@@ -1754,9 +1764,9 @@ var BUILTIN_CARTRIDGES = [
     ]
   },
 
-  /* ---------- CARTRIDGE 2: WOOD PHYSICS & CHEMISTRY (60s, 8 SCENES) ---------- */
+  /* ---------- CARTRIDGE 2: WOOD PHYSICS & CHEMISTRY (~78s, 8 SCENES) ---------- */
   {
-    id: "wood_physics_60s",
+    id: "wood_physics_v2",
     title: "Физика и химия дерева",
     subtitle: "Почему доску коробит и рвёт",
     badge: "НАУКА О ДЕРЕВЕ",
@@ -1767,30 +1777,26 @@ var BUILTIN_CARTRIDGES = [
         title: "Химия клетки: цепи и вода",
         tag: "ХИМИЯ",
         color: "#38bdf8",
-        dur: 8,
-        sub: "Цепи целлюлозы покрыты группами –OH, как магнитами: молекулы H₂O вклиниваются между ними и раздвигают стенки.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"bubble" }, { t:2.6, id:"bond" }, { t:4.2, id:"spring" }],
+        dur: 10,
+        sub: "Внутри стенок клетки цепи целлюлозы усеяны группами –OH, словно маленькими магнитами. Молекулы воды притягиваются к ним, вклиниваются между цепями и физически раздвигают древесину изнутри.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"bubble" }, { t:3.4, id:"bond" }, { t:5.5, id:"spring" }],
         draw: function(ctx, lt, dur, sdk){
           sdk.glow(ctx, 326, 260, 250, "rgba(56,189,248,0.14)");
-          var spread = sdk.easeInOut(sdk.prog(lt, 1.5, 5.2));
+          var spread = sdk.easeInOut(sdk.prog(lt, 1.8, 6.8));
           var gap = 54 + spread * 46;
           var y1 = 260 - gap, y2 = 260 + gap;
-          // Cellulose chains
           sdk.fillRR(ctx, 96, y1 - 24, 460, 48, 22, "#c2854c");
           sdk.fillRR(ctx, 96, y2 - 24, 460, 48, 22, "#c2854c");
           sdk.text(ctx, "ЦЕПЬ ЦЕЛЛЮЛОЗЫ", 326, y1, 16, "#0b1121", 900);
           sdk.text(ctx, "ЦЕПЬ ЦЕЛЛЮЛОЗЫ", 326, y2, 16, "#0b1121", 900);
-          // Lignin bridges on edges
           sdk.fillRR(ctx, 114, y1 + 20, 14, (y2 - y1) - 40, 4, "#784922");
           sdk.fillRR(ctx, 524, y1 + 20, 14, (y2 - y1) - 40, 4, "#784922");
-          // -OH anchor markers
           var xs = [196, 282, 370, 456];
           for(var i=0; i<xs.length; i++){
             sdk.badge(ctx, xs[i], y1 + 26, "OH", "#facc15", "#0b1121", 11);
             sdk.badge(ctx, xs[i], y2 - 26, "OH", "#facc15", "#0b1121", 11);
           }
-          // Water molecules wedging in
-          var wp = sdk.easeOut(sdk.prog(lt, 1.2, 3.6));
+          var wp = sdk.easeOut(sdk.prog(lt, 1.5, 4.6));
           for(var j=0; j<3; j++){
             var wx = 226 + j*100;
             sdk.molecule(ctx, wx, 260, 22*wp, "#38bdf8", "H₂O");
@@ -1807,14 +1813,13 @@ var BUILTIN_CARTRIDGES = [
         title: "Порог 30%: главная граница",
         tag: "ФИЗИКА СУШКИ",
         color: "#facc15",
-        dur: 8,
-        sub: "До 30% уходит свободная вода без усушки. Ниже 30% — вода выходит из стенок, и дерево начинает сжиматься.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"droplet" }, { t:3.6, id:"ding" }, { t:5.0, id:"creak" }],
+        dur: 10,
+        sub: "При сушке до тридцати процентов из полостей уходит лишь свободная вода — размеры доски не меняются. Ниже этой границы влага покидает сами стенки клеток, и начинается заметная усушка.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"droplet" }, { t:4.6, id:"ding" }, { t:6.6, id:"creak" }],
         draw: function(ctx, lt, dur, sdk){
-          var p = sdk.easeInOut(sdk.prog(lt, 0.5, 6.2));
+          var p = sdk.easeInOut(sdk.prog(lt, 0.6, 8.0));
           var mc = Math.round(sdk.lerp(80, 6, p));
           var shrink = mc < 30 ? (30 - mc) / 24 : 0;
-          // 3 hexagonal cells
           var cxs = [180, 326, 472];
           for(var i=0; i<3; i++){
             var R = 64 - shrink * 16;
@@ -1840,11 +1845,9 @@ var BUILTIN_CARTRIDGES = [
             ctx.fill();
             ctx.restore();
           }
-          // Scale 80 -> 6
           sdk.fillRR(ctx, 76, 360, 500, 24, 12, "rgba(148,163,184,0.2)");
           var ratio = (80 - mc) / 74;
           sdk.fillRR(ctx, 76, 360, 500 * ratio, 24, 12, mc > 30 ? "#38bdf8" : "#f97316");
-          // 30% marker
           var m30x = 76 + 500 * ((80-30)/74);
           ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.moveTo(m30x, 344); ctx.lineTo(m30x, 404); ctx.stroke();
@@ -1858,22 +1861,19 @@ var BUILTIN_CARTRIDGES = [
         title: "Вдоль почти 0%, поперёк — 10%",
         tag: "АНИЗОТРОПИЯ",
         color: "#f97316",
-        dur: 7,
-        sub: "Вдоль волокон длина почти не меняется (~0.1–0.3%). А поперёк доска «гуляет» до 5–10%!",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.3, id:"caliper" }, { t:3.0, id:"tick" }],
+        dur: 9,
+        sub: "Волокна работают как продольный каркас, поэтому длина доски почти не меняется — около 0.1–0.3%. Зато поперёк волокон она свободно расширяется и сжимается на целых 5–10%.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.6, id:"caliper" }, { t:4.0, id:"tick" }, { t:6.0, id:"ding" }],
         draw: function(ctx, lt, dur, sdk){
-          var p = sdk.easeOut(sdk.prog(lt, 0.8, 3.8));
-          // Stylized grain board
+          var p = sdk.easeOut(sdk.prog(lt, 1.0, 5.2));
           sdk.fillRR(ctx, 116, 80, 420, 170, 16, "#9a6232");
           ctx.strokeStyle = "#6e411d"; ctx.lineWidth = 4;
           for(var g=0; g<5; g++){
             ctx.beginPath(); ctx.moveTo(132, 108 + g*28); ctx.lineTo(520, 108 + g*28); ctx.stroke();
           }
-          // Arrows along vs across
           sdk.doubleArrow(ctx, 126, 56, 526, 56, "#22c55e", 4, "ВДОЛЬ ~0.1–0.3%", -22);
           sdk.doubleArrow(ctx, 566, 84, 566, 246, "#f97316", 4);
           sdk.badge(ctx, 566, 272, "ПОПЕРЁК 5–10%", "#f97316", "#fff", 12);
-          // Comparison bars
           sdk.card(ctx, 48, 318, 556, 198, "rgba(148,163,184,0.22)");
           sdk.meter(ctx, 84, 382, 484, 24, 0.04 * p, "#22c55e", "Вдоль волокон", "~0.1–0.3%");
           sdk.meter(ctx, 84, 460, 484, 24, 0.88 * p, "#f97316", "Поперёк волокон (в десятки раз сильнее!)", "5–10%");
@@ -1883,12 +1883,11 @@ var BUILTIN_CARTRIDGES = [
         title: "Сердцевинные лучи бревна",
         tag: "РАДИУС VS КОЛЬЦО",
         color: "#fbbf24",
-        dur: 8,
-        sub: "Лучи работают как спицы и сдерживают усушку по радиусу (3–5%). По кольцам дерево усыхает почти вдвое сильнее (7–10%).",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"pop" }, { t:3.2, id:"spring" }],
+        dur: 10,
+        sub: "Внутри ствола есть жёсткие сердцевинные лучи. Они идут от центра как спицы колеса и сдерживают усушку по радиусу до 3–5%. А вдоль годичных колец дерево сжимается почти вдвое сильнее.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"pop" }, { t:4.2, id:"spring" }, { t:6.6, id:"ding" }],
         draw: function(ctx, lt, dur, sdk){
           var cx = 326, cy = 340, R = 230;
-          // Log sector wedge
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(cx, cy);
@@ -1897,15 +1896,13 @@ var BUILTIN_CARTRIDGES = [
           ctx.fillStyle = "#b77942";
           ctx.fill();
           ctx.strokeStyle = "#5c3415"; ctx.lineWidth = 5; ctx.stroke();
-          // Concentric growth rings
           ctx.strokeStyle = "#6e411d"; ctx.lineWidth = 4;
           for(var r=46; r<R; r+=36){
             ctx.beginPath();
             sdk.arc(ctx, cx, cy, r, -Math.PI*0.82, -Math.PI*0.18);
             ctx.stroke();
           }
-          // Radial rays
-          var p = sdk.easeOut(sdk.prog(lt, 0.6, 2.8));
+          var p = sdk.easeOut(sdk.prog(lt, 0.8, 3.8));
           ctx.strokeStyle = "rgba(34,197,94," + (0.4 + p*0.6).toFixed(2) + ")";
           ctx.lineWidth = 5;
           for(var a=-0.72; a<=-0.28; a+=0.14){
@@ -1925,14 +1922,13 @@ var BUILTIN_CARTRIDGES = [
         title: "Эффект «лодочки»",
         tag: "КОРОБЛЕНИЕ",
         color: "#f97316",
-        dur: 8,
-        sub: "Внешние кольца длиннее и усыхают сильнее внутренних — поэтому края доски при сушке выгибает ОТ сердцевины.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"creak" }, { t:3.8, id:"warning" }],
+        dur: 10,
+        sub: "Когда доска сохнет, внешние годичные кольца длиннее внутренних и стягиваются сильнее. Из-за этой разницы края широкой доски всегда выгибаются вверх — строго от сердцевины бревна.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:2.0, id:"creak" }, { t:5.0, id:"warning" }],
         draw: function(ctx, lt, dur, sdk){
-          var warp = sdk.easeInOut(sdk.prog(lt, 1.2, 5.5));
+          var warp = sdk.easeInOut(sdk.prog(lt, 1.4, 7.2));
           var mc = Math.round(sdk.lerp(20, 8, warp));
           sdk.badge(ctx, 326, 56, "ВЛАЖНОСТЬ: " + mc + "%", warp > 0.5 ? "#f97316" : "#38bdf8", "#0b1121", 15);
-          // Cupping plank end-grain
           var curl = warp * 58;
           ctx.save();
           ctx.beginPath();
@@ -1944,7 +1940,6 @@ var BUILTIN_CARTRIDGES = [
           ctx.fillStyle = "#b77942";
           ctx.fill();
           ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; ctx.stroke();
-          // 3 curved concentric growth rings inside end-grain
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(96, 286 - curl);
@@ -1963,11 +1958,9 @@ var BUILTIN_CARTRIDGES = [
           }
           ctx.restore();
           ctx.restore();
-          // Pith dot below
           ctx.fillStyle = "#facc15";
           ctx.beginPath(); sdk.arc(ctx, 326, 442, 10, 0, Math.PI*2); ctx.fill();
           sdk.text(ctx, "СЕРДЦЕВИНА БРЕВНА", 326, 474, 14, "#facc15", 800);
-          // Upward pull arrows at edges
           if(warp > 0.15){
             sdk.arrow(ctx, 114, 260, 114, 180, "#ef4444", 5, 13);
             sdk.arrow(ctx, 538, 260, 538, 180, "#ef4444", 5, 13);
@@ -1979,20 +1972,18 @@ var BUILTIN_CARTRIDGES = [
         title: "Сезонное «дыхание»",
         tag: "ЛЕТО VS ЗИМА",
         color: "#38bdf8",
-        dur: 8,
-        sub: "Летом при 65% влажности щит 400 мм расширяется до ~404 мм. Зимой с батареями (25%) — сжимается до ~396 мм.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"caliper" }, { t:4.4, id:"caliper" }],
+        dur: 10,
+        sub: "Дерево продолжает дышать даже через годы. Летом при 65% влажности щит шириной 400 миллиметров раздаётся до 404. А зимой с батареями и сухим воздухом он сжимается до 396 миллиметров.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:2.2, id:"caliper" }, { t:5.8, id:"caliper" }],
         draw: function(ctx, lt, dur, sdk){
-          var winter = sdk.easeInOut(sdk.prog(lt, 3.0, 5.2));
+          var winter = sdk.easeInOut(sdk.prog(lt, 3.8, 6.8));
           var hum = Math.round(sdk.lerp(65, 25, winter));
           var widthMM = Math.round(sdk.lerp(404, 396, winter));
           var pxW = sdk.lerp(448, 372, winter);
           var x0 = 326 - pxW/2;
           sdk.badge(ctx, 326, 62, winter > 0.5 ? "ЗИМА · ОТОПЛЕНИЕ · " + hum + "%" : "ЛЕТО · ВЛАЖНО · " + hum + "%", winter > 0.5 ? "#f97316" : "#38bdf8", "#0b1121", 15);
-          // Wood panel
           sdk.fillRR(ctx, x0, 190, pxW, 170, 14, "#a66936");
           sdk.strokeRR(ctx, x0, 190, pxW, 170, 14, "#d99d62", 3);
-          // Precision caliper rail + jaws
           sdk.fillRR(ctx, 56, 128, 540, 16, 6, "#64748b");
           for(var tk=76; tk<=576; tk+=25){
             ctx.fillStyle = "rgba(15,23,42,0.55)";
@@ -2000,7 +1991,6 @@ var BUILTIN_CARTRIDGES = [
           }
           sdk.fillRR(ctx, x0 - 16, 140, 16, 250, 4, "#cbd5e1");
           sdk.fillRR(ctx, x0 + pxW, 140, 16, 250, 4, "#cbd5e1");
-          // Digital readout
           sdk.card(ctx, 196, 404, 260, 88, winter > 0.5 ? "#f97316" : "#38bdf8");
           sdk.text(ctx, widthMM + " мм", 326, 448, 42, winter > 0.5 ? "#fb923c" : "#38bdf8", 900);
           sdk.text(ctx, "Перепад ширины ~6–8 мм на щит 400 мм", 326, 520, 14.5, "#cbd5e1", 600);
@@ -2010,25 +2000,20 @@ var BUILTIN_CARTRIDGES = [
         title: "Почему доску разрывает",
         tag: "НАПРЯЖЕНИЕ",
         color: "#ef4444",
-        dur: 7,
-        sub: "Если зажать широкую доску жёсткими болтами, ей некуда сжаться зимой — и напряжение рвёт древесину трещиной.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:1.0, id:"bolt" }, { t:2.2, id:"creak" }, { t:3.6, id:"crack" }, { t:4.5, id:"error_buzz" }],
+        dur: 9,
+        sub: "Главная ошибка — зажать широкую доску жёсткими болтами или намертво приклеить к металлу. Зимой дерево пытается сжаться, но крепёж не даёт. Внутренние силы растут и рвут волокна сквозной трещиной.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.2, id:"bolt" }, { t:2.8, id:"creak" }, { t:4.8, id:"crack" }, { t:6.0, id:"error_buzz" }],
         draw: function(ctx, lt, dur, sdk){
-          var stress = sdk.easeInOut(sdk.prog(lt, 0.8, 3.6));
-          var cracked = lt >= 3.6;
-          // Steel rail underneath
+          var stress = sdk.easeInOut(sdk.prog(lt, 1.0, 4.8));
+          var cracked = lt >= 4.8;
           sdk.fillRR(ctx, 76, 310, 500, 32, 6, "#475569");
-          // Wooden board
           sdk.fillRR(ctx, 96, 190, 460, 120, 12, "#9a6232");
-          // Rigid bolts
           sdk.fillRR(ctx, 124, 174, 26, 180, 5, "#ef4444");
           sdk.fillRR(ctx, 502, 174, 26, 180, 5, "#ef4444");
           sdk.cross(ctx, 137, 152, 22, "#ef4444");
           sdk.cross(ctx, 515, 152, 22, "#ef4444");
-          // Pulling stress arrows
           sdk.arrow(ctx, 166, 250, 268, 250, "#f97316", 6, 14);
           sdk.arrow(ctx, 486, 250, 384, 250, "#f97316", 6, 14);
-          // Crack!
           if(cracked){
             ctx.strokeStyle = "#090f1d";
             ctx.lineWidth = 10;
@@ -2051,9 +2036,9 @@ var BUILTIN_CARTRIDGES = [
         title: "4 правила стабильности",
         tag: "ПРАКТИКА",
         color: "#22c55e",
-        dur: 6,
-        sub: "Сушка до 6–8%, чередование колец ◠ ◡ ◠ ◡, скользящие пазы и покрытие со всех сторон.",
-        sfx: [{ t:0.2, id:"whoosh" }, { t:0.9, id:"snap_lock" }, { t:1.7, id:"snap_lock" }, { t:2.5, id:"snap_lock" }, { t:3.4, id:"sweep_end" }],
+        dur: 9,
+        sub: "Физику не отменить, но её легко обойти. Бери сухой материал 6–8%, чередуй кольца при склейке щита, оставляй овальные пазы под крепёж и всегда покрывай изделие со всех сторон.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.2, id:"snap_lock" }, { t:2.6, id:"snap_lock" }, { t:4.0, id:"snap_lock" }, { t:5.8, id:"sweep_end" }],
         draw: function(ctx, lt, dur, sdk){
           var items = [
             { x:34,  y:44,  t:"1. СУШКА 6–8%",    s:"Для дома с отоплением", c:"#38bdf8" },
@@ -2063,7 +2048,7 @@ var BUILTIN_CARTRIDGES = [
           ];
           for(var i=0; i<4; i++){
             var it = items[i];
-            var p = sdk.easeOutBack(sdk.prog(lt, 0.2 + i*0.65, 1.1 + i*0.65));
+            var p = sdk.easeOutBack(sdk.prog(lt, 0.3 + i*1.1, 1.5 + i*1.1));
             ctx.save();
             ctx.globalAlpha = clamp(p, 0, 1);
             sdk.card(ctx, it.x, it.y, 282, 210, it.c + "88");
@@ -2075,12 +2060,387 @@ var BUILTIN_CARTRIDGES = [
         }
       }
     ]
+  },
+
+  /* ---------- CARTRIDGE 3: CNC HOW IT WORKS (~78s, 8 SCENES) ---------- */
+  {
+    id: "cnc_how_it_works_v2",
+    title: "Как работает ЧПУ-станок",
+    subtitle: "От 3D-модели до точного реза по дереву",
+    badge: "МЕХАНИКА ЧПУ",
+    music: "tech",
+    builtin: true,
+    scenes: [
+      {
+        title: "От 3D-модели к детали",
+        tag: "ЦЕПОЧКА ЧПУ",
+        color: "#38bdf8",
+        dur: 10,
+        sub: "ЧПУ-станок ничего не придумывает сам — это строгая цепочка из четырёх звеньев. Сначала готовят 3D-модель, затем CAM строит маршрут в G-code, контроллер шлёт импульсы, а механика вырезает деталь.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.3, id:"pop" }, { t:3.2, id:"click_tech" }, { t:5.1, id:"pop" }, { t:7.0, id:"cnc_whir" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 260, 260, "rgba(56,189,248,0.14)");
+          sdk.text(ctx, "4 ЭТАПА ОТ ФАЙЛА ДО ДЕРЕВА", 326, 46, 17, "#bae6fd", 800);
+          var steps = [
+            { x: 42,  y: 102, w: 256, h: 158, num: "1", title: "3D-МОДЕЛЬ",    desc: "Форма и размеры (STL)", c: "#38bdf8" },
+            { x: 354, y: 102, w: 256, h: 158, num: "2", title: "CAM · G-CODE", desc: "Маршрут для фрезы",     c: "#facc15" },
+            { x: 354, y: 312, w: 256, h: 158, num: "3", title: "КОНТРОЛЛЕР",   desc: "Импульсы на моторы",    c: "#a78bfa" },
+            { x: 42,  y: 312, w: 256, h: 158, num: "4", title: "МЕХАНИКА XYZ", desc: "Точный рез по дереву",  c: "#22c55e" }
+          ];
+          var activeStage = Math.min(3, Math.floor(sdk.prog(lt, 0.7, 7.8) * 4));
+          var a1 = sdk.easeOut(sdk.prog(lt, 1.5, 2.5));
+          var a2 = sdk.easeOut(sdk.prog(lt, 3.4, 4.4));
+          var a3 = sdk.easeOut(sdk.prog(lt, 5.3, 6.3));
+          if(a1 > 0.02){ sdk.arrow(ctx, 304, 181, 304 + 44*a1, 181, "#facc15", 5, 12); }
+          if(a2 > 0.02){ sdk.arrow(ctx, 482, 266, 482, 266 + 40*a2, "#a78bfa", 5, 12); }
+          if(a3 > 0.02){ sdk.arrow(ctx, 348, 391, 348 - 44*a3, 391, "#22c55e", 5, 12); }
+          for(var i=0; i<steps.length; i++){
+            var st = steps[i];
+            var appear = sdk.easeOutBack(sdk.prog(lt, 0.2 + i*1.6, 1.2 + i*1.6));
+            var isCur = (i === activeStage);
+            ctx.save();
+            ctx.globalAlpha = sdk.clamp(appear, 0.25, 1);
+            sdk.card(ctx, st.x, st.y, st.w, st.h, isCur ? st.c : st.c + "55");
+            if(isCur){ sdk.strokeRR(ctx, st.x, st.y, st.w, st.h, 18, st.c, 3); }
+            ctx.fillStyle = st.c;
+            ctx.beginPath(); sdk.arc(ctx, st.x + 36, st.y + 38, 18, 0, Math.PI*2); ctx.fill();
+            sdk.text(ctx, st.num, st.x + 36, st.y + 39, 17, "#0b1121", 900);
+            var icx = st.x + 170, icy = st.y + 52;
+            if(i === 0){
+              sdk.fillRR(ctx, icx - 36, icy - 16, 72, 34, 6, "rgba(56,189,248,0.22)");
+              sdk.strokeRR(ctx, icx - 36, icy - 16, 72, 34, 6, "#38bdf8", 2.5);
+              ctx.beginPath(); ctx.moveTo(icx - 24, icy + 12); ctx.quadraticCurveTo(icx, icy - 26, icx + 24, icy + 12);
+              ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 3; ctx.stroke();
+            } else if(i === 1){
+              sdk.fillRR(ctx, icx - 42, icy - 22, 84, 44, 6, "#090f1d");
+              sdk.fillRR(ctx, icx - 32, icy - 12, 46, 5, 2, "#facc15");
+              sdk.fillRR(ctx, icx - 32, icy - 1, 62, 5, 2, "#94a3b8");
+              sdk.fillRR(ctx, icx - 32, icy + 10, 38, 5, 2, "#38bdf8");
+            } else if(i === 2){
+              sdk.fillRR(ctx, icx - 22, icy - 20, 44, 40, 6, "#1e1b4b");
+              sdk.strokeRR(ctx, icx - 22, icy - 20, 44, 40, 6, "#a78bfa", 2.5);
+              for(var p=-1; p<=1; p++){
+                ctx.fillStyle = "#c4b5fd";
+                ctx.fillRect(icx - 30, icy + p*11 - 2, 8, 4);
+                ctx.fillRect(icx + 22, icy + p*11 - 2, 8, 4);
+              }
+            } else {
+              sdk.fillRR(ctx, icx - 38, icy + 8, 76, 18, 4, "#a66936");
+              var mx = icx + Math.sin(lt * 4) * 14;
+              sdk.fillRR(ctx, mx - 6, icy - 24, 12, 34, 3, "#cbd5e1");
+              sdk.fillRR(ctx, mx - 14, icy - 30, 28, 12, 4, "#22c55e");
+            }
+            sdk.text(ctx, st.title, st.x + st.w/2, st.y + 106, 18, st.c, 900);
+            sdk.text(ctx, st.desc, st.x + st.w/2, st.y + 135, 14, "#e2e8f0", 600);
+            ctx.restore();
+          }
+          sdk.badge(ctx, 326, 514, "СТАНОК ВЫПОЛНЯЕТ ТОЛЬКО ЗАДАННЫЙ КОД", "rgba(56,189,248,0.16)", "#bae6fd", 14);
+        }
+      },
+      {
+        title: "G-code: язык координат",
+        tag: "ПРОГРАММА",
+        color: "#facc15",
+        dur: 10,
+        sub: "G-code — это простой текстовый файл со списком команд. Каждая строка задаёт точку по X и Y, глубину врезания по Z и скорость подачи F. Станок выполняет их строго по очереди.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.3, id:"click_tech" }, { t:3.0, id:"tick" }, { t:4.6, id:"tick" }, { t:6.2, id:"tick" }, { t:7.8, id:"ding" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 260, 250, "rgba(250,204,21,0.11)");
+          var lines = [
+            { code: "G00 Z15",           note: "Подъём фрезы",  c: "#38bdf8" },
+            { code: "G01 X10 Y10 F1200", note: "Подвод",        c: "#cbd5e1" },
+            { code: "G01 Z-3 F600",      note: "Врезание -3мм", c: "#f97316" },
+            { code: "G01 X90 Y10",       note: "Прямой рез",    c: "#facc15" },
+            { code: "G01 X90 Y60",       note: "Рез по оси Y",  c: "#22c55e" }
+          ];
+          var curIdx = Math.min(4, Math.floor(sdk.prog(lt, 0.8, 8.6) * 5));
+          var segP = sdk.clamp((sdk.prog(lt, 0.8, 8.6) * 5) - curIdx, 0, 1);
+          sdk.card(ctx, 34, 34, 584, 210, "rgba(250,204,21,0.4)");
+          sdk.badge(ctx, 134, 62, "ФАЙЛ · G-CODE", "#facc15", "#0b1121", 13);
+          sdk.text(ctx, lines[curIdx].note, 594, 62, 14, lines[curIdx].c, 800, "right");
+          for(var i=0; i<lines.length; i++){
+            var ly = 96 + i * 30;
+            if(i === curIdx){ sdk.fillRR(ctx, 52, ly - 13, 548, 26, 6, "rgba(250,204,21,0.18)"); }
+            sdk.text(ctx, (i+1) + ".", 66, ly, 14, "#64748b", 700, "left");
+            sdk.text(ctx, lines[i].code, 98, ly, 17, i === curIdx ? lines[i].c : "#94a3b8", i === curIdx ? 900 : 600, "left");
+            if(i < curIdx){ sdk.check(ctx, 582, ly, 14, "#22c55e"); }
+          }
+          sdk.card(ctx, 34, 268, 584, 256, "rgba(56,189,248,0.35)");
+          var ox = 112, oy = 472, gw = 430, gh = 160;
+          ctx.strokeStyle = "rgba(148,163,184,0.14)"; ctx.lineWidth = 1.5;
+          for(var gx=0; gx<=5; gx++){ var xx = ox + gx*(gw/5); ctx.beginPath(); ctx.moveTo(xx, oy-gh); ctx.lineTo(xx, oy); ctx.stroke(); }
+          for(var gy=0; gy<=3; gy++){ var yy = oy - gy*(gh/3); ctx.beginPath(); ctx.moveTo(ox, yy); ctx.lineTo(ox+gw, yy); ctx.stroke(); }
+          sdk.arrow(ctx, ox, oy, ox + gw + 24, oy, "#38bdf8", 3, 10);
+          sdk.arrow(ctx, ox, oy, ox, oy - gh - 20, "#22c55e", 3, 10);
+          sdk.text(ctx, "X", ox + gw + 36, oy, 16, "#38bdf8", 900);
+          sdk.text(ctx, "Y", ox, oy - gh - 30, 16, "#22c55e", 900);
+          sdk.text(ctx, "0,0", ox - 24, oy + 14, 13, "#94a3b8", 700);
+          var p0 = { x: ox + 52, y: oy - 34 }, p1 = { x: ox + 365, y: oy - 34 }, p2 = { x: ox + 365, y: oy - 138 };
+          ctx.save(); ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.setLineDash([7,6]); ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+          var cx = p0.x, cy = p0.y, zVal = 15;
+          if(curIdx === 0){ zVal = 15; cx = ox + 12; cy = oy - 140; }
+          else if(curIdx === 1){ zVal = 15; cx = sdk.lerp(ox + 12, p0.x, segP); cy = sdk.lerp(oy - 140, p0.y, segP); }
+          else if(curIdx === 2){ zVal = sdk.lerp(15, -3, segP); cx = p0.x; cy = p0.y; }
+          else if(curIdx === 3){
+            zVal = -3; cx = sdk.lerp(p0.x, p1.x, segP); cy = p0.y;
+            ctx.strokeStyle = "#facc15"; ctx.lineWidth = 7; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(cx, cy); ctx.stroke();
+          } else {
+            zVal = -3; cx = p1.x; cy = sdk.lerp(p1.y, p2.y, segP);
+            ctx.strokeStyle = "#facc15"; ctx.lineWidth = 7; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+            ctx.strokeStyle = "#22c55e";
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(cx, cy); ctx.stroke();
+          }
+          ctx.fillStyle = zVal < 0 ? "#f97316" : "#38bdf8";
+          ctx.beginPath(); sdk.arc(ctx, cx, cy, 13, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3; ctx.stroke();
+          sdk.badge(ctx, 514, 300, "Z = " + (zVal > 0 ? "+" : "") + zVal.toFixed(0) + " мм", zVal < 0 ? "#f97316" : "#38bdf8", "#0b1121", 14);
+          sdk.text(ctx, "F — скорость подачи (мм/мин)", 326, 504, 13.5, "#cbd5e1", 600);
+        }
+      },
+      {
+        title: "Контроллер и шаговый мотор",
+        tag: "ЭЛЕКТРОНИКА",
+        color: "#a78bfa",
+        dur: 10,
+        sub: "Контроллер переводит координаты в серию импульсов. Драйвер усиливает ток и подаёт его на обмотки шагового мотора. Один полный шаг — 1.8 градуса, а микрошаг делает ход намного плавнее.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"click_tech" }, { t:2.4, id:"tick" }, { t:3.4, id:"tick" }, { t:4.4, id:"tick" }, { t:5.4, id:"tick" }, { t:6.8, id:"bond" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 338, 220, "rgba(167,139,250,0.16)");
+          sdk.card(ctx, 42, 26, 568, 114, "rgba(167,139,250,0.45)");
+          sdk.badge(ctx, 136, 52, "ИМПУЛЬСЫ · STEP", "#a78bfa", "#0b1121", 13);
+          var pulseCount = Math.floor(lt * 2.0);
+          sdk.text(ctx, "Сигналов: " + Math.min(20, pulseCount), 584, 52, 14, "#ddd6fe", 800, "right");
+          ctx.save(); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3.5; ctx.lineJoin = "miter"; ctx.beginPath();
+          var waveY0 = 116, waveH = 38, shift = (lt * 88) % 68;
+          ctx.moveTo(64, waveY0);
+          for(var k=0; k<=8; k++){
+            var bx = 56 + k * 68 - shift, x1 = Math.max(64, bx), x2 = Math.min(590, bx + 26), x3 = Math.min(590, bx + 68);
+            if(x2 > x1){ ctx.lineTo(x1, waveY0); ctx.lineTo(x1, waveY0 - waveH); ctx.lineTo(x2, waveY0 - waveH); ctx.lineTo(x2, waveY0); }
+            if(x3 > x2){ ctx.lineTo(x3, waveY0); }
+          }
+          ctx.stroke(); ctx.restore();
+          sdk.arrow(ctx, 326, 146, 326, 200, "#a78bfa", 4, 12);
+          sdk.badge(ctx, 326, 174, "ДРАЙВЕР УСИЛИВАЕТ ТОК", "#1e1b4b", "#ddd6fe", 13);
+          var mcx = 224, mcy = 342, mr = 128;
+          ctx.fillStyle = "#1e293b"; ctx.beginPath(); sdk.arc(ctx, mcx, mcy, mr, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 5; ctx.stroke();
+          var activeCoil = Math.floor(lt * 2.0) % 8;
+          for(var c=0; c<8; c++){
+            var ang = (c * Math.PI)/4 - Math.PI/2, cx = mcx + Math.cos(ang)*90, cy = mcy + Math.sin(ang)*90;
+            var isOn = (c === activeCoil || c === (activeCoil + 4) % 8);
+            ctx.fillStyle = isOn ? "#facc15" : "#475569";
+            ctx.beginPath(); sdk.arc(ctx, cx, cy, isOn ? 20 : 16, 0, Math.PI*2); ctx.fill();
+            if(isOn){ ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 3; ctx.stroke(); }
+          }
+          var stepIdx = Math.floor(lt * 2.0), rotorAng = (stepIdx * Math.PI)/4 - Math.PI/2;
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); sdk.arc(ctx, mcx, mcy, 58, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4; ctx.stroke();
+          ctx.save(); ctx.translate(mcx, mcy); ctx.rotate(rotorAng);
+          sdk.fillRR(ctx, -6, -6, 52, 12, 6, "#f97316");
+          ctx.fillStyle = "#f8fafc"; ctx.beginPath(); sdk.arc(ctx, 0, 0, 10, 0, Math.PI*2); ctx.fill();
+          ctx.restore();
+          sdk.card(ctx, 386, 224, 224, 236, "rgba(56,189,248,0.35)");
+          sdk.text(ctx, "ПОЛНЫЙ ШАГ", 498, 258, 13, "#94a3b8", 800);
+          sdk.text(ctx, "1.8°", 498, 294, 38, "#facc15", 900);
+          sdk.text(ctx, "200 шагов = 1 оборот", 498, 330, 13.5, "#e2e8f0", 700);
+          ctx.strokeStyle = "rgba(148,163,184,0.22)"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(410, 356); ctx.lineTo(586, 356); ctx.stroke();
+          sdk.text(ctx, "МИКРОШАГ ×16", 498, 386, 13, "#94a3b8", 800);
+          sdk.text(ctx, "~0.11°", 498, 422, 32, "#38bdf8", 900);
+          sdk.badge(ctx, 326, 514, "ТОЧНЫЙ ПОВОРОТ БЕЗ ДАТЧИКА (OPEN-LOOP)", "rgba(167,139,250,0.18)", "#e9d5ff", 13.5);
+        }
+      },
+      {
+        title: "Три оси и винты ШВП",
+        tag: "МЕХАНИКА XYZ",
+        color: "#22c55e",
+        dur: 10,
+        sub: "Вращение вала нужно превратить в ровный ход по осям X, Y и Z — этим занимается винт ШВП. При шаге 5 миллиметров один оборот сдвигает гайку на 5, а шаг мотора — на 0.025 миллиметра.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"spring" }, { t:4.2, id:"caliper" }, { t:6.8, id:"snap_lock" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 260, 250, "rgba(34,197,94,0.12)");
+          sdk.card(ctx, 42, 26, 568, 136, "rgba(34,197,94,0.35)");
+          sdk.badge(ctx, 110, 50, "ОСИ СТАНКА", "#22c55e", "#0b1121", 12.5);
+          var ox = 210, oy = 136;
+          sdk.arrow(ctx, ox, oy, ox + 106, oy, "#f97316", 4, 10);
+          sdk.text(ctx, "X (влево/вправо)", ox + 116, oy, 13.5, "#fdba74", 800, "left");
+          sdk.arrow(ctx, ox, oy, ox - 56, oy - 44, "#38bdf8", 4, 10);
+          sdk.text(ctx, "Y (глубь)", ox - 66, oy - 48, 13.5, "#bae6fd", 800, "right");
+          sdk.arrow(ctx, ox, oy, ox, oy - 82, "#22c55e", 4, 10);
+          sdk.text(ctx, "Z (высота)", ox + 12, oy - 82, 13.5, "#bbf7d0", 800, "left");
+          sdk.text(ctx, "У каждой оси свой", 514, 72, 13.5, "#cbd5e1", 600);
+          sdk.text(ctx, "мотор и рельсы", 514, 96, 13.5, "#e2e8f0", 800);
+          sdk.card(ctx, 42, 186, 568, 286, "rgba(250,204,21,0.35)");
+          sdk.badge(ctx, 188, 218, "ШАРИКО-ВИНТОВАЯ ПАРА (ШВП)", "#facc15", "#0b1121", 13);
+          var moveP = sdk.easeInOut(sdk.prog(lt, 1.0, 7.8));
+          var nutX = sdk.lerp(186, 456, moveP);
+          sdk.fillRR(ctx, 64, 286, 78, 92, 10, "#1e293b");
+          sdk.strokeRR(ctx, 64, 286, 78, 92, 10, "#a78bfa", 3);
+          sdk.text(ctx, "МОТОР", 103, 332, 12, "#ddd6fe", 800);
+          sdk.fillRR(ctx, 142, 314, 412, 36, 6, "#64748b");
+          ctx.save(); sdk.rr(ctx, 142, 314, 412, 36, 6); ctx.clip();
+          var phase = (moveP * 220) % 26;
+          ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 5;
+          for(var tx=120; tx<580; tx+=26){ ctx.beginPath(); ctx.moveTo(tx + phase, 312); ctx.lineTo(tx + phase - 12, 352); ctx.stroke(); }
+          ctx.restore();
+          sdk.fillRR(ctx, 554, 304, 30, 56, 6, "#475569");
+          sdk.fillRR(ctx, nutX - 38, 284, 76, 96, 12, "#22c55e");
+          sdk.strokeRR(ctx, nutX - 38, 284, 76, 96, 12, "#bbf7d0", 3);
+          sdk.text(ctx, "ГАЙКА", nutX, 332, 13, "#0b1121", 900);
+          sdk.arrow(ctx, 186, 260, Math.max(220, nutX), 260, "#22c55e", 5, 13);
+          var revs = (moveP * 5).toFixed(1), distMM = (moveP * 25).toFixed(1);
+          sdk.text(ctx, "Оборотов: " + revs + "  →  Сдвиг: " + distMM + " мм", 326, 412, 20, "#facc15", 900);
+          sdk.text(ctx, "Шаг винта 5 мм:   1 оборот = 5 мм   ·   1 шаг = 0.025 мм", 326, 446, 14.5, "#cbd5e1", 700);
+          sdk.badge(ctx, 326, 514, "НА ЛЁГКИХ СТАНКАХ ВМЕСТО ВИНТА СТАВЯТ РЕМНИ", "rgba(34,197,94,0.16)", "#bbf7d0", 13);
+        }
+      },
+      {
+        title: "Шпиндель и работа фрезы",
+        tag: "РЕЗАНИЕ",
+        color: "#f97316",
+        dur: 10,
+        sub: "Шпиндель вращает твёрдосплавную фрезу на 12–24 тысячах оборотов в минуту. При верном балансе скорости и подачи каждая кромка снимает чистую стружку и остывает, а не жжёт дерево в пыль.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.1, id:"cnc_whir" }, { t:3.8, id:"plane" }, { t:6.4, id:"tick" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 240, 240, "rgba(249,115,22,0.16)");
+          sdk.fillRR(ctx, 48, 304, 556, 136, 14, "#8c572b");
+          sdk.strokeRR(ctx, 48, 304, 556, 136, 14, "#c2854c", 3);
+          var feedP = sdk.easeInOut(sdk.prog(lt, 0.7, 8.8));
+          var cutX = sdk.lerp(186, 474, feedP);
+          sdk.fillRR(ctx, 48, 304, Math.max(0, cutX - 48), 54, 4, "#1e1b29");
+          ctx.strokeStyle = "rgba(92,52,21,0.55)"; ctx.lineWidth = 3;
+          for(var g=0; g<3; g++){ ctx.beginPath(); ctx.moveTo(cutX + 20, 340 + g*30); ctx.lineTo(590, 340 + g*30); ctx.stroke(); }
+          sdk.fillRR(ctx, cutX - 46, 54, 92, 132, 16, "#334155");
+          sdk.strokeRR(ctx, cutX - 46, 54, 92, 132, 16, "#94a3b8", 3);
+          sdk.text(ctx, "ШПИНДЕЛЬ", cutX, 96, 12.5, "#e2e8f0", 800);
+          sdk.text(ctx, "12–24k", cutX, 124, 18, "#facc15", 900);
+          sdk.text(ctx, "об/мин", cutX, 148, 12, "#94a3b8", 700);
+          sdk.fillRR(ctx, cutX - 24, 186, 48, 30, 6, "#475569");
+          sdk.fillRR(ctx, cutX - 18, 216, 36, 142, 6, "#cbd5e1");
+          ctx.save(); sdk.rr(ctx, cutX - 18, 216, 36, 142, 6); ctx.clip();
+          var fluteShift = (lt * 220) % 34;
+          ctx.strokeStyle = "#f97316"; ctx.lineWidth = 6;
+          for(var fy=190; fy<380; fy+=34){ ctx.beginPath(); ctx.moveTo(cutX - 24, fy + fluteShift); ctx.lineTo(cutX + 24, fy + fluteShift + 22); ctx.stroke(); }
+          ctx.restore();
+          sdk.arrow(ctx, cutX + 60, 268, cutX + 126, 268, "#22c55e", 5, 13);
+          sdk.text(ctx, "ПОДАЧА F", cutX + 94, 244, 13, "#bbf7d0", 800);
+          for(var ch=0; ch<5; ch++){
+            var cp = (lt * 1.9 + ch * 0.2) % 1;
+            var cx = cutX - 16 - cp * 105, cy = 304 - Math.sin(cp * Math.PI) * 66;
+            ctx.save(); ctx.globalAlpha = 1 - cp; ctx.fillStyle = "#fde68a";
+            ctx.beginPath(); sdk.arc(ctx, cx, cy, 5.5, 0, Math.PI*2); ctx.fill(); ctx.restore();
+          }
+          sdk.doubleArrow(ctx, 74, 304, 74, 358, "#facc15", 3);
+          sdk.badge(ctx, 114, 331, "ΔZ", "#facc15", "#0b1121", 12);
+          sdk.card(ctx, 48, 462, 556, 70, "rgba(249,115,22,0.4)");
+          sdk.text(ctx, "Острая фреза + верная подача = стружка, а не пыль и нагар", 326, 497, 15, "#fed7aa", 800, "center", 524);
+        }
+      },
+      {
+        title: "Почему деталь смещается",
+        tag: "ОШИБКИ ЧПУ",
+        color: "#ef4444",
+        dur: 10,
+        sub: "Многие хоббийные станки работают без обратной связи. При перегрузке мотор пропускает шаги, и весь рисунок уезжает. А биение цанги или люфт оси разбивают паз шире самой фрезы.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"creak" }, { t:3.6, id:"crack" }, { t:5.2, id:"warning" }, { t:7.0, id:"error_buzz" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.card(ctx, 30, 32, 592, 232, "rgba(239,68,68,0.5)");
+          sdk.badge(ctx, 152, 64, "1 · ПРОПУСК ШАГОВ", "#ef4444", "#fff", 13.5);
+          sdk.cross(ctx, 582, 64, 20, "#ef4444");
+          ctx.save(); ctx.strokeStyle = "#22c55e"; ctx.setLineDash([8,6]); ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(82, 134); ctx.lineTo(548, 134); ctx.stroke(); ctx.restore();
+          sdk.text(ctx, "Заданная траектория (G-code)", 315, 114, 13.5, "#bbf7d0", 700);
+          var shiftP = sdk.easeOut(sdk.prog(lt, 2.2, 4.8));
+          ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 6; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(82, 182); ctx.lineTo(290, 182);
+          if(shiftP > 0.01){ ctx.lineTo(290, 182 + shiftP*30); ctx.lineTo(290 + shiftP*258, 182 + shiftP*30); }
+          ctx.stroke();
+          if(lt > 2.1){
+            ctx.fillStyle = "#facc15"; ctx.beginPath(); sdk.arc(ctx, 290, 182, 8, 0, Math.PI*2); ctx.fill();
+            sdk.badge(ctx, 290, 156, "ПЕРЕГРУЗКА", "#ef4444", "#fff", 11);
+          }
+          if(shiftP > 0.6){ sdk.doubleArrow(ctx, 566, 134, 566, 212, "#facc15", 3); sdk.text(ctx, "ΔX!", 566, 232, 14, "#facc15", 900); }
+          sdk.text(ctx, "Реальный рез после пропуска шага", 315, 240, 13.5, "#fecaca", 700);
+          sdk.card(ctx, 30, 290, 592, 236, "rgba(249,115,22,0.5)");
+          sdk.badge(ctx, 152, 322, "2 · БИЕНИЕ И ЛЮФТ", "#f97316", "#0b1121", 13.5);
+          sdk.cross(ctx, 582, 322, 20, "#f97316");
+          var wobble = Math.sin(lt * 18) * 10;
+          sdk.fillRR(ctx, 84, 424, 484, 68, 10, "#8c572b");
+          sdk.fillRR(ctx, 250, 424, 152, 68, 4, "#1e1b29");
+          sdk.strokeRR(ctx, 286, 424, 80, 68, 2, "#22c55e", 2.5);
+          ctx.save(); ctx.translate(326, 340); ctx.rotate(wobble * 0.012);
+          sdk.fillRR(ctx, -18, 0, 36, 98, 6, "#cbd5e1"); ctx.restore();
+          sdk.text(ctx, "План Ø6 мм", 326, 466, 12.5, "#bbf7d0", 800);
+          sdk.callout(ctx, 256, 456, 114, 398, "Паз шире нормы", "#f97316", "left");
+          sdk.callout(ctx, 396, 456, 540, 398, "Люфт оси", "#facc15", "right");
+        }
+      },
+      {
+        title: "Зачем нужен ЧПУ-станок",
+        tag: "СРАВНЕНИЕ",
+        color: "#38bdf8",
+        dur: 9,
+        sub: "Главный козырь ЧПУ — повторяемость. Он стабильно делает сложный 3D-рельеф и десятки одинаковых копий с точностью около десятой доли миллиметра, хотя подготовка первой программы требует времени.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"tick" }, { t:3.0, id:"tick" }, { t:4.6, id:"ding" }, { t:6.2, id:"reveal" }],
+        draw: function(ctx, lt, dur, sdk){
+          var p = sdk.easeOut(sdk.prog(lt, 0.5, 5.4));
+          sdk.card(ctx, 34, 34, 282, 206, "rgba(249,115,22,0.45)");
+          sdk.badge(ctx, 175, 68, "РУКАМИ", "#f97316", "#0b1121", 14);
+          sdk.strokeRR(ctx, 64, 108, 60, 56, 8, "#fdba74", 3);
+          sdk.strokeRR(ctx, 146, 102, 54, 68, 12, "#fdba74", 3);
+          sdk.strokeRR(ctx, 222, 114, 64, 48, 5, "#fdba74", 3);
+          sdk.text(ctx, "Разброс ~0.5–1 мм+", 175, 204, 15, "#fed7aa", 800);
+          sdk.card(ctx, 336, 34, 282, 206, "rgba(34,197,94,0.5)");
+          sdk.badge(ctx, 477, 68, "ЧПУ-СТАНОК", "#22c55e", "#0b1121", 14);
+          sdk.fillRR(ctx, 366, 106, 60, 60, 8, "rgba(34,197,94,0.22)"); sdk.strokeRR(ctx, 366, 106, 60, 60, 8, "#22c55e", 3);
+          sdk.fillRR(ctx, 447, 106, 60, 60, 8, "rgba(34,197,94,0.22)"); sdk.strokeRR(ctx, 447, 106, 60, 60, 8, "#22c55e", 3);
+          sdk.fillRR(ctx, 528, 106, 60, 60, 8, "rgba(34,197,94,0.22)"); sdk.strokeRR(ctx, 528, 106, 60, 60, 8, "#22c55e", 3);
+          sdk.text(ctx, "Обычно ~0.05–0.1 мм", 477, 204, 15, "#bbf7d0", 800);
+          sdk.card(ctx, 34, 266, 584, 256, "rgba(56,189,248,0.35)");
+          sdk.meter(ctx, 68, 326, 516, 20, 0.94 * p, "#22c55e", "Повторяемость копий (ЧПУ)", "Высокая");
+          sdk.meter(ctx, 68, 404, 516, 20, 0.90 * p, "#38bdf8", "Сложный 3D-рельеф по модели", "Без шаблонов");
+          sdk.meter(ctx, 68, 480, 516, 20, 0.78 * p, "#facc15", "Время подготовки первой детали", "Выше (код)");
+        }
+      },
+      {
+        title: "3 правила точного реза",
+        tag: "ПРАКТИКА",
+        color: "#22c55e",
+        dur: 9,
+        sub: "Перед стартом всегда проверяй ноль заготовки по всем трём осям. Надёжно прижимай дерево и не завышай съём за проход — тогда рез получится чистым, без брака и сколов.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"success" }, { t:3.0, id:"success" }, { t:4.6, id:"success" }, { t:6.4, id:"sweep_end" }],
+        draw: function(ctx, lt, dur, sdk){
+          var items = [
+            { num: "1", title: "НОЛЬ ДЕТАЛИ (XYZ)", desc: "Проверяй высоту Z перед каждым пуском",     c: "#38bdf8", y: 54 },
+            { num: "2", title: "ЖЁСТКИЙ ПРИЖИМ",    desc: "Заготовка не должна сместиться при нагрузке", c: "#facc15", y: 204 },
+            { num: "3", title: "ПОДАЧА И ОБОРОТЫ",  desc: "Стружка вместо пыли — без нагара и сбоев",  c: "#22c55e", y: 354 }
+          ];
+          for(var i=0; i<3; i++){
+            var it = items[i];
+            var p = sdk.easeOutBack(sdk.prog(lt, 0.35 + i*1.2, 1.6 + i*1.2));
+            var sc = 0.86 + 0.14 * p;
+            ctx.save(); ctx.translate(326, it.y + 56); ctx.scale(sc, sc); ctx.globalAlpha = sdk.clamp(p, 0, 1);
+            sdk.card(ctx, -290, -54, 580, 108, it.c + "88");
+            ctx.fillStyle = it.c; ctx.beginPath(); sdk.arc(ctx, -236, 0, 28, 0, Math.PI*2); ctx.fill();
+            sdk.text(ctx, it.num, -236, 1, 24, "#0b1121", 900);
+            sdk.text(ctx, it.title, -186, -16, 18.5, it.c, 900, "left");
+            sdk.text(ctx, it.desc, -186, 17, 14.5, "#e2e8f0", 600, "left", 398);
+            sdk.check(ctx, 246, 0, 24, "#22c55e");
+            ctx.restore();
+          }
+          sdk.badge(ctx, 326, 512, "ЦИФРЫ + ЖЁСТКАЯ МЕХАНИКА = ТОЧНОСТЬ", "rgba(34,197,94,0.18)", "#bbf7d0", 13.5);
+        }
+      }
+    ]
   }
 ];
 
 /* ==================== 5. STATE, CARTRIDGE LOADER & STORAGE ==================== */
 var KEY_CARTS = "kr_console_carts_v1";
-var KEY_ACTIVE = "kr_console_active_v1";
+var KEY_ACTIVE = "kr_console_active_v2";
 var KEY_SETTINGS = "kr_console_settings_v1";
 var KEY_CUES = "kr_console_cues_v1";
 
@@ -2107,6 +2467,7 @@ var recording = false;
 var recCancelFlag = false;
 var recMime = "";
 var recExt = "webm";
+var recStartMs = 0;
 
 var cleanMode = false;
 var cleanTimer = null;
@@ -2170,6 +2531,7 @@ function loadSettings(){
     if(typeof o.ccOn === "boolean") state.ccOn = o.ccOn;
     if(typeof o.safeOn === "boolean") state.safeOn = o.safeOn;
     if(typeof o.watermark === "string") state.watermark = o.watermark.slice(0, 32);
+    if(typeof o.durScale === "number" && o.durScale >= 0.8 && o.durScale <= 2) state.durScale = o.durScale;
   }catch(e){}
 }
 function saveCustomCarts(){
@@ -2218,9 +2580,13 @@ function getSceneCues(cart, si){
   return (cart.scenes[si] && Array.isArray(cart.scenes[si].sfx)) ? cart.scenes[si].sfx : [];
 }
 
+function effDur(sc){
+  return Math.max(2, Number((sc.dur * (state.durScale || 1)).toFixed(2)));
+}
+
 function calcTotalDur(cart){
   var t = 0;
-  for(var i=0; i<cart.scenes.length; i++){ t += cart.scenes[i].dur; }
+  for(var i=0; i<cart.scenes.length; i++){ t += effDur(cart.scenes[i]); }
   return t;
 }
 
@@ -2228,12 +2594,16 @@ function getSceneAt(time){
   var acc = 0;
   for(var i=0; i<activeCart.scenes.length; i++){
     var sc = activeCart.scenes[i];
-    if(time < acc + sc.dur || i === activeCart.scenes.length - 1){
-      return { idx:i, scene:sc, start:acc, lt: clamp(time - acc, 0, sc.dur) };
+    var ed = effDur(sc);
+    if(time < acc + ed || i === activeCart.scenes.length - 1){
+      var ltReal = clamp(time - acc, 0, ed);
+      var ltAnim = ltReal / (state.durScale || 1);
+      return { idx:i, scene:sc, start:acc, dur:ed, lt:ltReal, ltAnim:ltAnim };
     }
-    acc += sc.dur;
+    acc += ed;
   }
-  return { idx:0, scene:activeCart.scenes[0], start:0, lt:0 };
+  var sc0 = activeCart.scenes[0];
+  return { idx:0, scene:sc0, start:0, dur:effDur(sc0), lt:0, ltAnim:0 };
 }
 
 /* ==================== 6. CANVAS RENDERER (STRICT ZONES, ZERO OVERLAP) ==================== */
@@ -2243,24 +2613,68 @@ var cleanCanvas = $("cleanCanvas");
 var cleanCtx = cleanCanvas.getContext("2d");
 
 function splitSubChunks(text, maxChars){
-  maxChars = maxChars || 74;
-  var s = String(text || "").trim();
+  maxChars = maxChars || 86;
+  var s = String(text || "").replace(/\s+/g, " ").trim();
   if(!s) return [];
   if(s.length <= maxChars) return [s];
-  var words = s.split(/\s+/);
-  var chunks = [];
-  var cur = "";
-  for(var i=0; i<words.length; i++){
-    var cand = cur ? cur + " " + words[i] : words[i];
-    if(cand.length > maxChars && cur){
-      chunks.push(cur);
-      cur = words[i];
+  // Protect decimal numbers (e.g. 0.5, 1.8, 0.025) from sentence splitting
+  var safe = s.replace(/(\d)\.(\d)/g, "$1\u0001$2");
+  var rawSents = safe.match(/[^.!?…]+[.!?…]+(?:\s+|$)|[^.!?…]+$/g) || [safe];
+  var pieces = [];
+  for(var i=0; i<rawSents.length; i++){
+    var sent = rawSents[i].replace(/\u0001/g, ".").trim();
+    if(!sent) continue;
+    if(sent.length <= maxChars){
+      pieces.push(sent);
     } else {
-      cur = cand;
+      var clauses = sent.replace(/([,;:])\s+/g, "$1\n").replace(/\s+—\s+/g, " —\n").split("\n");
+      var sub = "";
+      for(var c=0; c<clauses.length; c++){
+        var cl = clauses[c].trim();
+        if(!cl) continue;
+        if(cl.length > maxChars){
+          if(sub){ pieces.push(sub); sub = ""; }
+          var ws = cl.split(/\s+/);
+          var wcur = "";
+          for(var wi=0; wi<ws.length; wi++){
+            var wcand = wcur ? wcur + " " + ws[wi] : ws[wi];
+            if(wcand.length > maxChars && wcur){ pieces.push(wcur); wcur = ws[wi]; }
+            else { wcur = wcand; }
+          }
+          if(wcur) pieces.push(wcur);
+        } else {
+          var cand = sub ? sub + " " + cl : cl;
+          if(cand.length > maxChars && sub){ pieces.push(sub); sub = cl; }
+          else { sub = cand; }
+        }
+      }
+      if(sub) pieces.push(sub);
     }
   }
-  if(cur) chunks.push(cur);
-  return chunks;
+  var merged = [];
+  for(var m=0; m<pieces.length; m++){
+    var curP = pieces[m];
+    if(merged.length && (merged[merged.length - 1].length + 1 + curP.length) <= maxChars){
+      merged[merged.length - 1] += " " + curP;
+    } else {
+      merged.push(curP);
+    }
+  }
+  return merged;
+}
+
+function pickSubChunk(chunks, lt, dur){
+  if(!chunks.length) return "";
+  if(chunks.length === 1) return chunks[0];
+  var totalLen = 0;
+  for(var i=0; i<chunks.length; i++){ totalLen += Math.max(8, chunks[i].length); }
+  var target = clamp(lt / Math.max(0.01, dur), 0, 0.9999) * totalLen;
+  var acc = 0;
+  for(var j=0; j<chunks.length; j++){
+    acc += Math.max(8, chunks[j].length);
+    if(target <= acc) return chunks[j];
+  }
+  return chunks[chunks.length - 1];
 }
 
 function renderFrame(ctx, time){
@@ -2268,6 +2682,7 @@ function renderFrame(ctx, time){
   var info = getSceneAt(time);
   var sc = info.scene;
   var lt = info.lt;
+  var ltAnim = info.ltAnim;
   var accent = sc.color || "#38bdf8";
 
   // Background gradient (clean Kurzgesagt deep navy, zero random noise!)
@@ -2325,7 +2740,7 @@ function renderFrame(ctx, time){
   ctx.translate(ZONE.x, ZONE.y);
   ctx.globalAlpha = (playing && lt > 0.001) ? Math.max(0.15, easeOut(prog(lt, 0, 0.22))) : 1;
   try{
-    sc.draw(ctx, lt, sc.dur, SDK);
+    sc.draw(ctx, ltAnim, sc.dur, SDK);
   }catch(e){
     SDK.fillRR(ctx, 40, 210, 572, 136, 16, "rgba(239,68,68,0.2)");
     SDK.text(ctx, "Ошибка сцены #" + (info.idx+1), 326, 256, 22, "#fca5a5", 800);
@@ -2333,13 +2748,12 @@ function renderFrame(ctx, time){
   }
   ctx.restore();
 
-  // ZONE D: Subtitles Card (y: 828..1004 — 24px gap below Zone C, ZERO overlap!)
+  // ZONE D: Subtitles Card (y: 822..1008 — 18px gap below Zone C, ZERO overlap!)
   if(state.ccOn && sc.sub){
-    var chunks = splitSubChunks(sc.sub, 72);
-    var cIdx = clamp(Math.floor((lt / Math.max(0.01, sc.dur)) * chunks.length), 0, chunks.length - 1);
-    var chunkText = chunks[cIdx];
+    var chunks = splitSubChunks(sc.sub, 86);
+    var chunkText = pickSubChunk(chunks, lt, info.dur);
 
-    rrPath(ctx, 40, 828, 640, 174, 22);
+    rrPath(ctx, 36, 822, 648, 186, 22);
     ctx.fillStyle = "rgba(8,13,26,0.92)";
     ctx.fill();
     ctx.strokeStyle = "rgba(148,163,184,0.22)";
@@ -2347,21 +2761,26 @@ function renderFrame(ctx, time){
     ctx.stroke();
 
     // Accent left indicator strip
-    rrPath(ctx, 40, 850, 6, 130, 3);
+    rrPath(ctx, 36, 846, 6, 138, 3);
     ctx.fillStyle = accent;
     ctx.fill();
 
-    var sFont = 26;
+    var sFont = 25;
     ctx.font = "700 " + sFont + "px " + FONT;
-    var sLines = wrapLines(ctx, chunkText, 588);
+    var sLines = wrapLines(ctx, chunkText, 594);
     if(sLines.length > 3){
       sFont = 22;
       ctx.font = "700 " + sFont + "px " + FONT;
-      sLines = wrapLines(ctx, chunkText, 594).slice(0, 4);
+      sLines = wrapLines(ctx, chunkText, 600);
     }
-    var lh = sFont + 10;
+    if(sLines.length > 4){
+      sFont = 20;
+      ctx.font = "700 " + sFont + "px " + FONT;
+      sLines = wrapLines(ctx, chunkText, 606).slice(0, 5);
+    }
+    var lh = sFont + 9;
     var totalH = sLines.length * lh;
-    var startY = 828 + 87 - totalH/2 + lh/2;
+    var startY = 822 + 93 - totalH/2 + lh/2;
     ctx.fillStyle = "#f1f5f9";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -2384,7 +2803,7 @@ function renderFrame(ctx, time){
   var acc = 0;
   ctx.fillStyle = "rgba(9,15,29,0.85)";
   for(var d=0; d<activeCart.scenes.length - 1; d++){
-    acc += activeCart.scenes[d].dur;
+    acc += effDur(activeCart.scenes[d]);
     var tx = 40 + 640 * (acc / totalDur);
     ctx.fillRect(tx - 1.5, 1026, 3, 12);
   }
@@ -2464,7 +2883,7 @@ function checkSfxCues(prevT, newT){
   var prevLt = prevT - info.start;
   for(var i=0; i<cues.length; i++){
     var key = info.idx + ":" + i;
-    var cueT = Number(cues[i].t) || 0;
+    var cueT = (Number(cues[i].t) || 0) * (state.durScale || 1);
     if(!firedCues[key] && info.lt >= cueT && prevLt <= cueT + 0.35){
       firedCues[key] = true;
       playSfx(cues[i].id, false);
@@ -2478,7 +2897,7 @@ function resetFiredFromTime(t){
   lastSceneIdx = info.idx;
   var cues = getSceneCues(activeCart, info.idx);
   for(var i=0; i<cues.length; i++){
-    if(info.lt > (Number(cues[i].t) || 0) + 0.15){
+    if(info.lt > (Number(cues[i].t) || 0) * (state.durScale || 1) + 0.15){
       firedCues[info.idx + ":" + i] = true;
     }
   }
@@ -2544,6 +2963,466 @@ function pausePlayback(){
   updateUI();
 }
 
+/* ==================== 8A. PURE-JS MP4 DEFRAGMENTER & DURATION FIXER ==================== */
+function mp4ReadU64(dv, off){
+  return dv.getUint32(off, false) * 4294967296 + dv.getUint32(off + 4, false);
+}
+function mp4WriteU64(dv, off, val){
+  var v = Math.max(0, Math.round(val));
+  dv.setUint32(off, Math.floor(v / 4294967296), false);
+  dv.setUint32(off + 4, v % 4294967296, false);
+}
+function mp4ReadBoxes(u8, dv, start, end){
+  var out = [], pos = start;
+  while(pos + 8 <= end){
+    var size = dv.getUint32(pos, false);
+    var type = String.fromCharCode(u8[pos+4], u8[pos+5], u8[pos+6], u8[pos+7]);
+    var hdr = 8;
+    if(size === 1){
+      if(pos + 16 > end) break;
+      size = mp4ReadU64(dv, pos + 8);
+      hdr = 16;
+    } else if(size === 0){
+      size = end - pos;
+    }
+    if(size < hdr || pos + size > end) break;
+    out.push({ type:type, start:pos, data:pos + hdr, end:pos + size });
+    pos += size;
+  }
+  return out;
+}
+function mp4Find(u8, dv, start, end, target){
+  var list = mp4ReadBoxes(u8, dv, start, end);
+  for(var i=0; i<list.length; i++){ if(list[i].type === target) return list[i]; }
+  return null;
+}
+function mp4Box(type, parts){
+  var total = 8;
+  for(var i=0; i<parts.length; i++){ total += parts[i].byteLength; }
+  var out = new Uint8Array(total);
+  var dv = new DataView(out.buffer);
+  dv.setUint32(0, total, false);
+  out[4] = type.charCodeAt(0); out[5] = type.charCodeAt(1);
+  out[6] = type.charCodeAt(2); out[7] = type.charCodeAt(3);
+  var pos = 8;
+  for(var j=0; j<parts.length; j++){ out.set(parts[j], pos); pos += parts[j].byteLength; }
+  return out;
+}
+function mp4U32Array(arr){
+  var out = new Uint8Array(arr.length * 4);
+  var dv = new DataView(out.buffer);
+  for(var i=0; i<arr.length; i++){ dv.setUint32(i*4, arr[i] >>> 0, false); }
+  return out;
+}
+function mp4FullBoxHeader(ver, flags, countOrExtra){
+  var len = countOrExtra !== undefined ? 8 : 4;
+  var out = new Uint8Array(len);
+  var dv = new DataView(out.buffer);
+  out[0] = ver & 0xFF;
+  out[1] = (flags >>> 16) & 0xFF;
+  out[2] = (flags >>> 8) & 0xFF;
+  out[3] = flags & 0xFF;
+  if(countOrExtra !== undefined) dv.setUint32(4, countOrExtra >>> 0, false);
+  return out;
+}
+function mp4Bytes(str){
+  var o = new Uint8Array(str.length);
+  for(var i=0; i<str.length; i++) o[i] = str.charCodeAt(i);
+  return o;
+}
+function mp4PatchElst(edtsBuf, durMvhd){
+  var eDv = new DataView(edtsBuf.buffer, edtsBuf.byteOffset, edtsBuf.byteLength);
+  var elstB = mp4Find(edtsBuf, eDv, 8, edtsBuf.byteLength, "elst");
+  if(!elstB) return 0;
+  var ev = edtsBuf[elstB.data];
+  var elCount = eDv.getUint32(elstB.data + 4, false);
+  var esz = ev === 1 ? 20 : 12;
+  var prefSum = 0, lastActIdx = -1;
+  for(var ei=0; ei<elCount; ei++){
+    var eo = elstB.data + 8 + ei * esz;
+    var sd = ev === 1 ? mp4ReadU64(eDv, eo) : eDv.getUint32(eo, false);
+    var isEmpty = ev === 1
+      ? (eDv.getInt32(eo + 8, false) === -1 && eDv.getUint32(eo + 12, false) === 0xFFFFFFFF)
+      : (eDv.getInt32(eo + 4, false) === -1);
+    if(isEmpty) prefSum += sd; else lastActIdx = ei;
+  }
+  if(lastActIdx >= 0){
+    var ao = elstB.data + 8 + lastActIdx * esz;
+    var newSeg = lastActIdx === elCount - 1 ? Math.max(0, durMvhd - prefSum) : durMvhd;
+    if(ev === 1) mp4WriteU64(eDv, ao, newSeg);
+    else eDv.setUint32(ao, newSeg >>> 0, false);
+    if(lastActIdx === elCount - 1) return prefSum + newSeg;
+  }
+  return 0;
+}
+
+function fixMP4Buffer(arrayBuffer, expectedDurMs){
+  expectedDurMs = Number(expectedDurMs) || 0;
+  var u8 = new Uint8Array(arrayBuffer);
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var n = u8.byteLength;
+  if(n < 32) return { buffer:null, reason:"too_small" };
+
+  var top = mp4ReadBoxes(u8, dv, 0, n);
+  var ftypB = null, moovB = null, moofList = [];
+  for(var ti=0; ti<top.length; ti++){
+    if(top[ti].type === "ftyp" && !ftypB) ftypB = top[ti];
+    else if(top[ti].type === "moov" && !moovB) moovB = top[ti];
+    else if(top[ti].type === "moof") moofList.push(top[ti]);
+  }
+  if(!ftypB || !moovB) return { buffer:null, reason:"not_mp4" };
+
+  var moovKids = mp4ReadBoxes(u8, dv, moovB.data, moovB.end);
+  var mvhdB = null;
+  for(var mi=0; mi<moovKids.length; mi++){ if(moovKids[mi].type === "mvhd"){ mvhdB = moovKids[mi]; break; } }
+  if(!mvhdB) return { buffer:null, reason:"no_mvhd" };
+  var mvhdVer = u8[mvhdB.data];
+  var mvhdTs = dv.getUint32(mvhdB.data + (mvhdVer === 1 ? 20 : 12), false) || 1000;
+
+  /* --- Case A: Non-fragmented MP4 -> patch durations from stts --- */
+  if(moofList.length === 0){
+    var copyBuf = u8.slice();
+    var cdv = new DataView(copyBuf.buffer);
+    var maxMvhd = 0;
+    for(var k=0; k<moovKids.length; k++){
+      var tkB = moovKids[k];
+      if(tkB.type !== "trak") continue;
+      var tkhd = mp4Find(copyBuf, cdv, tkB.data, tkB.end, "tkhd");
+      var mdia = mp4Find(copyBuf, cdv, tkB.data, tkB.end, "mdia");
+      if(!tkhd || !mdia) continue;
+      var mdhd = mp4Find(copyBuf, cdv, mdia.data, mdia.end, "mdhd");
+      var minf = mp4Find(copyBuf, cdv, mdia.data, mdia.end, "minf");
+      var stbl = minf ? mp4Find(copyBuf, cdv, minf.data, minf.end, "stbl") : null;
+      var stts = stbl ? mp4Find(copyBuf, cdv, stbl.data, stbl.end, "stts") : null;
+      if(!mdhd) continue;
+      var mdVer = copyBuf[mdhd.data];
+      var mdTs = cdv.getUint32(mdhd.data + (mdVer === 1 ? 20 : 12), false) || 1000;
+      var durMd = 0;
+      if(stts){
+        var ec = cdv.getUint32(stts.data + 4, false);
+        for(var ei=0; ei<ec; ei++){
+          durMd += cdv.getUint32(stts.data + 8 + ei*8, false) * cdv.getUint32(stts.data + 12 + ei*8, false);
+        }
+      }
+      if(durMd <= 0 && expectedDurMs > 0) durMd = Math.round(expectedDurMs * mdTs / 1000);
+      if(durMd > 0){
+        if(mdVer === 1) mp4WriteU64(cdv, mdhd.data + 24, durMd);
+        else cdv.setUint32(mdhd.data + 16, durMd >>> 0, false);
+        var durMvhd = Math.round(durMd * mvhdTs / mdTs);
+        var tkVer = copyBuf[tkhd.data];
+        if(tkVer === 1) mp4WriteU64(cdv, tkhd.data + 28, durMvhd);
+        else cdv.setUint32(tkhd.data + 20, durMvhd >>> 0, false);
+        var edts = mp4Find(copyBuf, cdv, tkB.data, tkB.end, "edts");
+        if(edts){
+          var elDur = mp4PatchElst(copyBuf.subarray(edts.start, edts.end), durMvhd);
+          if(elDur > maxMvhd) maxMvhd = elDur;
+        }
+        if(durMvhd > maxMvhd) maxMvhd = durMvhd;
+      }
+    }
+    if(maxMvhd > 0){
+      if(mvhdVer === 1) mp4WriteU64(cdv, mvhdB.data + 24, maxMvhd);
+      else cdv.setUint32(mvhdB.data + 16, maxMvhd >>> 0, false);
+      return { buffer:copyBuf.buffer, durSec:maxMvhd / mvhdTs, mode:"patched" };
+    }
+    return { buffer:null, reason:"no_dur" };
+  }
+
+  /* --- Case B: Fragmented MP4 (moof + mdat) -> rebuild progressive MP4 --- */
+  var trexMap = {};
+  var mvexB = null;
+  for(var vi=0; vi<moovKids.length; vi++){ if(moovKids[vi].type === "mvex"){ mvexB = moovKids[vi]; break; } }
+  if(mvexB){
+    var mvk = mp4ReadBoxes(u8, dv, mvexB.data, mvexB.end);
+    for(var tx=0; tx<mvk.length; tx++){
+      if(mvk[tx].type === "trex" && mvk[tx].end - mvk[tx].data >= 24){
+        var tp = mvk[tx].data + 4;
+        var ttid = dv.getUint32(tp, false);
+        trexMap[ttid] = {
+          idx: dv.getUint32(tp + 4, false) || 1,
+          dur: dv.getUint32(tp + 8, false),
+          size: dv.getUint32(tp + 12, false),
+          flags: dv.getUint32(tp + 16, false)
+        };
+      }
+    }
+  }
+
+  var tracks = {}, order = [];
+  for(var bk=0; bk<moovKids.length; bk++){
+    var tb = moovKids[bk];
+    if(tb.type !== "trak") continue;
+    var tkhdB = mp4Find(u8, dv, tb.data, tb.end, "tkhd");
+    var mdiaB = mp4Find(u8, dv, tb.data, tb.end, "mdia");
+    if(!tkhdB || !mdiaB) continue;
+    var tkId = dv.getUint32(tkhdB.data + (u8[tkhdB.data] === 1 ? 20 : 12), false);
+    var mdhdB = mp4Find(u8, dv, mdiaB.data, mdiaB.end, "mdhd");
+    var hdlrB = mp4Find(u8, dv, mdiaB.data, mdiaB.end, "hdlr");
+    var minfB = mp4Find(u8, dv, mdiaB.data, mdiaB.end, "minf");
+    var stblB = minfB ? mp4Find(u8, dv, minfB.data, minfB.end, "stbl") : null;
+    var stsdB = stblB ? mp4Find(u8, dv, stblB.data, stblB.end, "stsd") : null;
+    if(!mdhdB || !hdlrB || !minfB || !stsdB) continue;
+    var mdTsB = dv.getUint32(mdhdB.data + (u8[mdhdB.data] === 1 ? 20 : 12), false) || 1000;
+    var htype = String.fromCharCode(u8[hdlrB.data+8], u8[hdlrB.data+9], u8[hdlrB.data+10], u8[hdlrB.data+11]);
+    tracks[tkId] = {
+      id:tkId, htype:htype, mdTs:mdTsB,
+      rawTrak:tb, tkhd:tkhdB, mdhd:mdhdB, hdlr:hdlrB, minf:minfB, stsd:stsdB,
+      samples:[], chunks:[], hasCts:false, hasNegCts:false
+    };
+    order.push(tkId);
+  }
+
+  var allChunks = [];
+  var totalMdatBytes = 0;
+
+  for(var fi=0; fi<moofList.length; fi++){
+    var mf = moofList[fi];
+    var moofStart = mf.start;
+    var prevDataEnd = moofStart;
+    var mfKids = mp4ReadBoxes(u8, dv, mf.data, mf.end);
+    for(var fki=0; fki<mfKids.length; fki++){
+      var trf = mfKids[fki];
+      if(trf.type !== "traf") continue;
+      var tfhd = mp4Find(u8, dv, trf.data, trf.end, "tfhd");
+      if(!tfhd) continue;
+      var tfFl = (u8[tfhd.data+1]<<16) | (u8[tfhd.data+2]<<8) | u8[tfhd.data+3];
+      var pos = tfhd.data + 4;
+      var tid = dv.getUint32(pos, false); pos += 4;
+      var trex = trexMap[tid] || { idx:1, dur:0, size:0, flags:0 };
+      var baseOff;
+      if(tfFl & 0x000001){ baseOff = mp4ReadU64(dv, pos); pos += 8; }
+      else if(tfFl & 0x020000){ baseOff = moofStart; }
+      else { baseOff = prevDataEnd; }
+      var dIdx = trex.idx, dDur = trex.dur, dSz = trex.size, dFlg = trex.flags;
+      if(tfFl & 0x000002){ dIdx = dv.getUint32(pos, false) || 1; pos += 4; }
+      if(tfFl & 0x000008){ dDur = dv.getUint32(pos, false); pos += 4; }
+      if(tfFl & 0x000010){ dSz  = dv.getUint32(pos, false); pos += 4; }
+      if(tfFl & 0x000020){ dFlg = dv.getUint32(pos, false); pos += 4; }
+      var tr = tracks[tid];
+      if(!tr) continue;
+
+      var firstTrun = true;
+      var trfKids = mp4ReadBoxes(u8, dv, trf.data, trf.end);
+      for(var rki=0; rki<trfKids.length; rki++){
+        var trun = trfKids[rki];
+        if(trun.type !== "trun") continue;
+        var rVer = u8[trun.data];
+        var rFl = (u8[trun.data+1]<<16) | (u8[trun.data+2]<<8) | u8[trun.data+3];
+        var rp = trun.data + 4;
+        var scount = dv.getUint32(rp, false); rp += 4;
+        var curOff;
+        if(rFl & 0x000001){
+          var dOff = dv.getInt32(rp, false); rp += 4;
+          curOff = baseOff + dOff;
+          if((curOff < 0 || curOff >= n) && !(tfFl & 0x020000) && !(tfFl & 0x000001)){
+            curOff = moofStart + dOff;
+          }
+        } else {
+          curOff = firstTrun ? baseOff : prevDataEnd;
+        }
+        firstTrun = false;
+        var hasFirstFlg = !!(rFl & 0x000004);
+        var firstFlg = 0;
+        if(hasFirstFlg){ firstFlg = dv.getUint32(rp, false); rp += 4; }
+
+        var chunkStartIdx = tr.samples.length;
+        var chunkOrigOff = curOff;
+        var chunkBytes = 0;
+        var added = 0;
+        for(var si=0; si<scount; si++){
+          var sd = dDur, ss = dSz, sf = (si === 0 && hasFirstFlg) ? firstFlg : dFlg, sc = 0;
+          if(rFl & 0x000100){ sd = dv.getUint32(rp, false); rp += 4; }
+          if(rFl & 0x000200){ ss = dv.getUint32(rp, false); rp += 4; }
+          if(rFl & 0x000400){ sf = dv.getUint32(rp, false); rp += 4; }
+          if(rFl & 0x000800){
+            if(rVer === 0){ sc = dv.getUint32(rp, false); }
+            else { sc = dv.getInt32(rp, false); if(sc < 0) tr.hasNegCts = true; }
+            rp += 4;
+            if(sc !== 0) tr.hasCts = true;
+          }
+          if(ss < 0 || curOff < 0 || curOff + ss > n){
+            return { buffer:null, reason:"oob_sample" };
+          }
+          tr.samples.push({ off:curOff, sz:ss, dur:sd, flg:sf, cts:sc });
+          curOff += ss;
+          chunkBytes += ss;
+          added++;
+        }
+        if(added > 0){
+          var ci = tr.chunks.length;
+          tr.chunks.push({ sidx:chunkStartIdx, cnt:added, didx:dIdx || 1, rel:0 });
+          allChunks.push({ tid:tid, ci:ci, origOff:chunkOrigOff, bytes:chunkBytes });
+          totalMdatBytes += chunkBytes;
+        }
+        prevDataEnd = curOff;
+      }
+    }
+  }
+
+  if(allChunks.length === 0 || totalMdatBytes <= 0) return { buffer:null, reason:"no_samples" };
+  if(totalMdatBytes > 0xE0000000) return { buffer:null, reason:"too_large" };
+
+  allChunks.sort(function(a, b){ return a.origOff - b.origOff; });
+  var mdatPayload = new Uint8Array(totalMdatBytes);
+  var wpos = 0;
+  for(var ci2=0; ci2<allChunks.length; ci2++){
+    var ch = allChunks[ci2];
+    var trRef = tracks[ch.tid];
+    var chInfo = trRef.chunks[ch.ci];
+    chInfo.rel = wpos;
+    for(var s2=chInfo.sidx; s2<chInfo.sidx + chInfo.cnt; s2++){
+      var smp = trRef.samples[s2];
+      if(smp.sz > 0){
+        mdatPayload.set(u8.subarray(smp.off, smp.off + smp.sz), wpos);
+        wpos += smp.sz;
+      }
+    }
+  }
+
+  var ftypOut = mp4Box("ftyp", [
+    mp4Bytes("isom"),
+    mp4U32Array([512]),
+    mp4Bytes("isomiso2avc1mp41")
+  ]);
+
+  function buildMoov(mdatDataStart){
+    var trakOut = [];
+    var maxMvhd = 0;
+    for(var oi=0; oi<order.length; oi++){
+      var tr = tracks[order[oi]];
+      if(!tr.samples.length) continue;
+
+      var totMd = 0;
+      for(var s3=0; s3<tr.samples.length; s3++) totMd += tr.samples[s3].dur;
+      if((totMd <= 0 || (expectedDurMs > 3000 && (totMd * 1000 / tr.mdTs) < expectedDurMs * 0.25)) && expectedDurMs > 0){
+        var per = Math.max(1, Math.round(expectedDurMs * tr.mdTs / 1000 / tr.samples.length));
+        for(var s4=0; s4<tr.samples.length; s4++) tr.samples[s4].dur = per;
+        totMd = per * tr.samples.length;
+      }
+      var durMvhd = Math.round(totMd * mvhdTs / tr.mdTs);
+      if(durMvhd > maxMvhd) maxMvhd = durMvhd;
+
+      var tkCopy = u8.slice(tr.tkhd.start, tr.tkhd.end);
+      var tkDv = new DataView(tkCopy.buffer);
+      if(tkCopy[8] === 1) mp4WriteU64(tkDv, 8 + 28, durMvhd);
+      else tkDv.setUint32(8 + 20, durMvhd >>> 0, false);
+
+      var edtsB = mp4Find(u8, dv, tr.rawTrak.data, tr.rawTrak.end, "edts");
+      var edtsOut = null;
+      if(edtsB){
+        edtsOut = u8.slice(edtsB.start, edtsB.end);
+        var elD = mp4PatchElst(edtsOut, durMvhd);
+        if(elD > maxMvhd) maxMvhd = elD;
+      }
+
+      var mdCopy = u8.slice(tr.mdhd.start, tr.mdhd.end);
+      var mdDv = new DataView(mdCopy.buffer);
+      if(mdCopy[8] === 1) mp4WriteU64(mdDv, 8 + 24, totMd);
+      else mdDv.setUint32(8 + 16, totMd >>> 0, false);
+
+      var sttsNums = [];
+      for(var a=0; a<tr.samples.length; a++){
+        var dVal = tr.samples[a].dur;
+        if(sttsNums.length >= 2 && sttsNums[sttsNums.length - 1] === dVal) sttsNums[sttsNums.length - 2]++;
+        else { sttsNums.push(1, dVal); }
+      }
+      var sttsBox = mp4Box("stts", [mp4FullBoxHeader(0, 0, sttsNums.length / 2), mp4U32Array(sttsNums)]);
+
+      var cttsBox = null;
+      if(tr.hasCts){
+        var cNums = [];
+        for(var c1=0; c1<tr.samples.length; c1++){
+          var ct = tr.samples[c1].cts;
+          if(cNums.length >= 2 && cNums[cNums.length - 1] === ct) cNums[cNums.length - 2]++;
+          else { cNums.push(1, ct); }
+        }
+        var cArr = new Uint8Array(cNums.length * 4);
+        var cDv = new DataView(cArr.buffer);
+        var cv = tr.hasNegCts ? 1 : 0;
+        for(var c2=0; c2<cNums.length; c2+=2){
+          cDv.setUint32(c2*4, cNums[c2] >>> 0, false);
+          if(cv) cDv.setInt32((c2+1)*4, cNums[c2+1], false);
+          else cDv.setUint32((c2+1)*4, cNums[c2+1] >>> 0, false);
+        }
+        cttsBox = mp4Box("ctts", [mp4FullBoxHeader(cv, 0, cNums.length / 2), cArr]);
+      }
+
+      var stssBox = null;
+      if(tr.htype === "vide"){
+        var syncs = [];
+        for(var sy=0; sy<tr.samples.length; sy++){
+          if((tr.samples[sy].flg & 0x00010000) === 0) syncs.push(sy + 1);
+        }
+        if(syncs.length > 0 && syncs.length < tr.samples.length){
+          stssBox = mp4Box("stss", [mp4FullBoxHeader(0, 0, syncs.length), mp4U32Array(syncs)]);
+        }
+      }
+
+      var stscNums = [];
+      for(var sc1=0; sc1<tr.chunks.length; sc1++){
+        var cc = tr.chunks[sc1];
+        if(stscNums.length < 3 || stscNums[stscNums.length - 2] !== cc.cnt || stscNums[stscNums.length - 1] !== cc.didx){
+          stscNums.push(sc1 + 1, cc.cnt, cc.didx);
+        }
+      }
+      var stscBox = mp4Box("stsc", [mp4FullBoxHeader(0, 0, stscNums.length / 3), mp4U32Array(stscNums)]);
+
+      var firstSz = tr.samples[0].sz, sameSz = true;
+      for(var z1=1; z1<tr.samples.length; z1++){ if(tr.samples[z1].sz !== firstSz){ sameSz = false; break; } }
+      var stszBox;
+      if(sameSz && firstSz > 0){
+        stszBox = mp4Box("stsz", [mp4FullBoxHeader(0, 0, firstSz), mp4U32Array([tr.samples.length])]);
+      } else {
+        var szArr = new Array(tr.samples.length);
+        for(var z2=0; z2<tr.samples.length; z2++) szArr[z2] = tr.samples[z2].sz;
+        stszBox = mp4Box("stsz", [mp4FullBoxHeader(0, 0, 0), mp4U32Array([tr.samples.length]), mp4U32Array(szArr)]);
+      }
+
+      var coArr = new Array(tr.chunks.length);
+      for(var co1=0; co1<tr.chunks.length; co1++) coArr[co1] = mdatDataStart + tr.chunks[co1].rel;
+      var stcoBox = mp4Box("stco", [mp4FullBoxHeader(0, 0, coArr.length), mp4U32Array(coArr)]);
+
+      var stblParts = [u8.subarray(tr.stsd.start, tr.stsd.end), sttsBox];
+      if(cttsBox) stblParts.push(cttsBox);
+      if(stssBox) stblParts.push(stssBox);
+      stblParts.push(stscBox, stszBox, stcoBox);
+      var stblBox = mp4Box("stbl", stblParts);
+
+      var minfKids = mp4ReadBoxes(u8, dv, tr.minf.data, tr.minf.end);
+      var minfParts = [];
+      for(var mk=0; mk<minfKids.length; mk++){
+        if(minfKids[mk].type !== "stbl") minfParts.push(u8.subarray(minfKids[mk].start, minfKids[mk].end));
+      }
+      minfParts.push(stblBox);
+      var minfBox = mp4Box("minf", minfParts);
+      var mdiaBox = mp4Box("mdia", [mdCopy, u8.subarray(tr.hdlr.start, tr.hdlr.end), minfBox]);
+      var trakParts = [tkCopy];
+      if(edtsOut) trakParts.push(edtsOut);
+      trakParts.push(mdiaBox);
+      trakOut.push(mp4Box("trak", trakParts));
+    }
+
+    var mvhdCopy = u8.slice(mvhdB.start, mvhdB.end);
+    var mvDv = new DataView(mvhdCopy.buffer);
+    if(mvhdCopy[8] === 1) mp4WriteU64(mvDv, 8 + 24, maxMvhd);
+    else mvDv.setUint32(8 + 16, maxMvhd >>> 0, false);
+
+    return { box: mp4Box("moov", [mvhdCopy].concat(trakOut)), durMs: Math.round(maxMvhd * 1000 / mvhdTs) };
+  }
+
+  var pass1 = buildMoov(0);
+  var mdatDataStart = ftypOut.byteLength + pass1.box.byteLength + 8;
+  var pass2 = buildMoov(mdatDataStart);
+  var mdatOut = mp4Box("mdat", [mdatPayload]);
+
+  var finalBuf = new Uint8Array(ftypOut.byteLength + pass2.box.byteLength + mdatOut.byteLength);
+  finalBuf.set(ftypOut, 0);
+  finalBuf.set(pass2.box, ftypOut.byteLength);
+  finalBuf.set(mdatOut, ftypOut.byteLength + pass2.box.byteLength);
+
+  return { buffer:finalBuf.buffer, durSec:pass2.durMs / 1000, mode:"defragmented" };
+}
+
 /* ==================== 8. EXPORT MP4/WEBM & CLEAN SCREEN ==================== */
 function detectMime(){
   if(typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function"){
@@ -2591,29 +3470,64 @@ function startExport(){
     mediaRecorder.ondataavailable = function(ev){ if(ev.data && ev.data.size > 0) recChunks.push(ev.data); };
     mediaRecorder.onstop = function(){
       var wasCancelled = recCancelFlag;
-      recording = false;
-      $("recBar").classList.remove("show");
-      $("exportBtn").disabled = false;
-      updateUI();
+      var elapsedMs = Math.max(1000, performance.now() - recStartMs);
       if(wasCancelled || !recChunks.length){
+        recording = false;
+        $("recBar").classList.remove("show");
+        $("exportBtn").disabled = false;
+        updateUI();
         $("exportStatus").className = "note";
         $("exportStatus").textContent = "Запись отменена.";
         return;
       }
-      var blob = new Blob(recChunks, { type: recMime || "video/webm" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = "reels-" + String(activeCart.id || "video").replace(/[^a-zA-Z0-9_-]/g, "_") + "." + recExt;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 2000);
-      $("exportStatus").className = "note ok";
-      $("exportStatus").textContent = "Готово! Файл " + a.download + " (" + (blob.size/1048576).toFixed(1) + " МБ) передан на скачивание.";
-      showToast("Видео сохранено: " + recExt.toUpperCase());
+      var rawBlob = new Blob(recChunks, { type: recMime || "video/webm" });
+      var dlName = "reels-" + String(activeCart.id || "video").replace(/[^a-zA-Z0-9_-]/g, "_") + "." + recExt;
+
+      function triggerSave(finalBlob, noteMsg, noteCls){
+        recording = false;
+        $("recBar").classList.remove("show");
+        $("exportBtn").disabled = false;
+        updateUI();
+        var url = URL.createObjectURL(finalBlob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = dlName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 3000);
+        $("exportStatus").className = "note " + (noteCls || "ok");
+        $("exportStatus").textContent = noteMsg;
+        showToast("Видео сохранено: " + recExt.toUpperCase());
+      }
+
+      if(recExt === "mp4" && typeof rawBlob.arrayBuffer === "function"){
+        $("recText").textContent = "Сборка заголовка MP4...";
+        rawBlob.arrayBuffer().then(function(ab){
+          var res = { buffer:null, reason:"err" };
+          try{ res = fixMP4Buffer(ab, Math.min(elapsedMs, totalDur * 1000 + 2500)); }catch(err){ res = { buffer:null, reason:err.message }; }
+          if(res && res.buffer){
+            var fixedBlob = new Blob([res.buffer], { type:"video/mp4" });
+            triggerSave(
+              fixedBlob,
+              "Готово! " + dlName + " (" + fmtTime(res.durSec || totalDur) + ", " + (fixedBlob.size/1048576).toFixed(1) + " МБ) — стандартный MP4 с точной длительностью для галереи и CapCut.",
+              "ok"
+            );
+          } else {
+            triggerSave(
+              rawBlob,
+              "Файл " + dlName + " (" + (rawBlob.size/1048576).toFixed(1) + " МБ) сохранён без пересборки (" + (res && res.reason ? res.reason : "raw") + "). Если галерея покажет 00:01 — нажмите «Починить старый MP4» или «Чистый экран».",
+              "warn"
+            );
+          }
+        }).catch(function(){
+          triggerSave(rawBlob, "Файл " + dlName + " (" + (rawBlob.size/1048576).toFixed(1) + " МБ) сохранён.", "warn");
+        });
+      } else {
+        triggerSave(rawBlob, "Готово! Файл " + dlName + " (" + (rawBlob.size/1048576).toFixed(1) + " МБ) передан на скачивание.", "ok");
+      }
     };
     mediaRecorder.onerror = function(e){
       recording = false;
@@ -2628,7 +3542,8 @@ function startExport(){
     $("exportBtn").disabled = true;
     $("recBar").classList.add("show");
     $("recFill").style.width = "0%";
-    mediaRecorder.start(250);
+    recStartMs = performance.now();
+    mediaRecorder.start(1000);
     startPlayback(true);
   }catch(e){
     recording = false;
@@ -2746,7 +3661,7 @@ function buildChapters(){
       });
       wrap.appendChild(b);
     })(i, acc);
-    acc += activeCart.scenes[i].dur;
+    acc += effDur(activeCart.scenes[i]);
   }
 }
 
@@ -2799,14 +3714,14 @@ function buildCueSceneSelect(){
   for(var i=0; i<activeCart.scenes.length; i++){
     var op = document.createElement("option");
     op.value = String(i);
-    op.textContent = "Сцена " + (i+1) + ": " + activeCart.scenes[i].title + " (" + activeCart.scenes[i].dur + "с)";
+    op.textContent = "Сцена " + (i+1) + ": " + activeCart.scenes[i].title + " (" + effDur(activeCart.scenes[i]).toFixed(1).replace(".0","") + "с)";
     sel.appendChild(op);
   }
 }
 
 function renderCueList(){
   var si = clamp(Number($("cueSceneSelect").value) || 0, 0, activeCart.scenes.length - 1);
-  $("cueSceneBadge").textContent = "Сцена " + (si+1) + " · до " + activeCart.scenes[si].dur + "с";
+  $("cueSceneBadge").textContent = "Сцена " + (si+1) + " · до " + activeCart.scenes[si].dur + "с база (" + effDur(activeCart.scenes[si]).toFixed(1).replace(".0","") + "с итог)";
   var cues = getSceneCues(activeCart, si);
   var wrap = $("cueList");
   wrap.innerHTML = "";
@@ -2908,7 +3823,8 @@ function renderScript(){
   var acc = 0, words = 0;
   for(var i=0; i<activeCart.scenes.length; i++){
     var sc = activeCart.scenes[i];
-    var start = acc, end = acc + sc.dur;
+    var ed = effDur(sc);
+    var start = acc, end = acc + ed;
     acc = end;
     words += String(sc.sub || "").split(/\s+/).filter(Boolean).length;
 
@@ -2966,6 +3882,11 @@ function syncToggles(){
   $("volVoice").value = String(state.volVoice); $("valVoice").textContent = Math.round(state.volVoice*100) + "%";
   $("musicSelect").value = state.musicMode;
   $("watermarkInput").value = state.watermark;
+  var sBtns = document.querySelectorAll("#durScaleGroup .seg-btn");
+  for(var sb=0; sb<sBtns.length; sb++){
+    var scVal = Number(sBtns[sb].getAttribute("data-scale")) || 1;
+    sBtns[sb].classList.toggle("active", Math.abs(scVal - (state.durScale || 1)) < 0.05);
+  }
 }
 
 $("toggleCC").addEventListener("click", function(){ state.ccOn = !state.ccOn; saveSettings(); syncToggles(); renderCurrent(); });
@@ -2984,6 +3905,60 @@ $("musicSelect").addEventListener("change", function(){
   if(playing) startMusicLoop();
 });
 $("testMixBtn").addEventListener("click", function(){ playSfx("chime", true); setTimeout(function(){ playSfx("whoosh", true); }, 280); });
+
+var scaleBtns = document.querySelectorAll("#durScaleGroup .seg-btn");
+for(var sci=0; sci<scaleBtns.length; sci++){
+  scaleBtns[sci].addEventListener("click", function(){
+    var prevTotal = totalDur || 1;
+    var ratio = curTime / prevTotal;
+    state.durScale = Number(this.getAttribute("data-scale")) || 1;
+    saveSettings();
+    totalDur = calcTotalDur(activeCart);
+    curTime = clamp(ratio * totalDur, 0, totalDur);
+    resetFiredFromTime(curTime);
+    $("hdrSub").textContent = "720×1280 · " + fmtTime(totalDur) + " · " + activeCart.scenes.length + " сцен · 36 SFX";
+    buildChapters();
+    buildCueSceneSelect();
+    renderCueList();
+    renderScript();
+    syncToggles();
+    renderCurrent();
+    updateUI();
+    showToast("Темп сцен: " + state.durScale + "× (" + fmtTime(totalDur) + ")");
+  });
+}
+
+$("fixMp4Input").addEventListener("change", function(){
+  var f = this.files && this.files[0];
+  if(!f) return;
+  var inp = this;
+  $("exportStatus").className = "note";
+  $("exportStatus").textContent = "Разбираю и чиню заголовок " + f.name + "...";
+  f.arrayBuffer().then(function(ab){
+    var res = { buffer:null, reason:"err" };
+    try{ res = fixMP4Buffer(ab, 0); }catch(err){ res = { buffer:null, reason:err.message }; }
+    inp.value = "";
+    if(res && res.buffer){
+      var fixedBlob = new Blob([res.buffer], { type:"video/mp4" });
+      var outName = f.name.replace(/\.mp4$/i, "") + "-fixed.mp4";
+      var url = URL.createObjectURL(fixedBlob);
+      var a = document.createElement("a");
+      a.href = url; a.download = outName;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 3000);
+      $("exportStatus").className = "note ok";
+      $("exportStatus").textContent = "Исправлено! Скачан " + outName + " (" + fmtTime(res.durSec) + ", " + (fixedBlob.size/1048576).toFixed(1) + " МБ) — теперь галерея покажет точную длительность.";
+      showToast("MP4 исправлен: " + fmtTime(res.durSec));
+    } else {
+      $("exportStatus").className = "note warn";
+      $("exportStatus").textContent = "Не удалось починить файл (" + (res && res.reason ? res.reason : "не MP4") + "). Убедитесь, что это MP4 из консоли.";
+    }
+  }).catch(function(){
+    inp.value = "";
+    $("exportStatus").className = "note err";
+    $("exportStatus").textContent = "Ошибка чтения файла.";
+  });
+});
 
 $("exportBtn").addEventListener("click", startExport);
 $("recCancelBtn").addEventListener("click", cancelExport);
@@ -3077,7 +4052,7 @@ $("copyPromptBtn").addEventListener("click", function(){
   var prompt = [
     "Напиши JS-картридж для моей консоли Kurzgesagt Reels Console 9:16 (формат 720x1280, зона рисования строго 652x556).",
     "Тема: [ВПИШИ ТЕМУ].",
-    "Длительность: 55-60 секунд, ровно 8 сцен по 6-8 секунд.",
+    "Длительность: 75-80 секунд, ровно 8 сцен по 9-10 секунд. В поле sub пиши развёрнутый, живой дикторский текст (25-32 слова, 2-3 полных предложения на сцену), чтобы было что подробно озвучить — без коротких обрывков.",
     "Правила визуала: чистая научная инфографика в стиле Kurzgesagt, БЕЗ случайных звёзд, конфетти и визуального шума — только 1 главная схема на сцену (разрез, молекулы, шкалы, стрелки, сравнения). Выводи только валидный JS-код вида `return { id, title, subtitle, badge, music, scenes: [...] };`.",
     "В каждой сцене: { title, tag, color, dur, sub, sfx: [{t, id}], draw(ctx, lt, dur, sdk){} }.",
     "Координаты draw(): x от 0 до 652, y от 0 до 556 (центр: 326, 278).",
@@ -3116,7 +4091,7 @@ $("resetDataBtn").addEventListener("click", function(){
   if(!confirm("Сбросить загруженные картриджи, пользовательские SFX и настройки?")) return;
   safeStorage.del(KEY_CARTS); safeStorage.del(KEY_CUES); safeStorage.del(KEY_ACTIVE); safeStorage.del(KEY_SETTINGS);
   customCarts = []; sceneCuesOverride = {};
-  state.watermark = "@sm.doroshen"; state.ccOn = true; state.sfxOn = true; state.musicOn = true; state.safeOn = false;
+  state.watermark = "@sm.doroshen"; state.ccOn = true; state.sfxOn = true; state.musicOn = true; state.safeOn = false; state.durScale = 1;
   rebuildCartList(); syncToggles(); applyCartridge(allCarts[0], false);
   showToast("Данные сброшены");
 });
@@ -3129,8 +4104,9 @@ $("copyCapCutBtn").addEventListener("click", function(){
   var acc = 0, out = [];
   for(var i=0; i<activeCart.scenes.length; i++){
     var sc = activeCart.scenes[i];
-    out.push("[" + fmtTimeF(acc) + "–" + fmtTimeF(acc + sc.dur) + "] " + sc.title + "\n" + sc.sub);
-    acc += sc.dur;
+    var ed = effDur(sc);
+    out.push("[" + fmtTimeF(acc) + "–" + fmtTimeF(acc + ed) + "] " + sc.title + "\n" + sc.sub);
+    acc += ed;
   }
   copyText(out.join("\n\n"), "Сценарий с таймкодами скопирован!");
 });
