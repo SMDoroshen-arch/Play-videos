@@ -1,0 +1,3162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1121">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reels Studio">
+<title>Kurzgesagt Reels Console 9:16</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23facc15'/%3E%3Cstop offset='1' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1121'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='url(%23g)'/%3E%3Cpolygon points='25,19 46,32 25,45' fill='%230b1121'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230b1121'/%3E%3Crect x='14' y='14' width='152' height='152' rx='30' fill='%23facc15'/%3E%3Cpolygon points='72,54 128,90 72,126' fill='%230b1121'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#090f1d;
+  --panel:#111b30;
+  --panel2:#16223c;
+  --border:rgba(148,163,184,0.16);
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --gold:#facc15;
+  --orange:#f97316;
+  --cyan:#38bdf8;
+  --green:#22c55e;
+  --red:#ef4444;
+  --purple:#a78bfa;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  margin:0;
+  padding:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.4;
+}
+body{
+  padding:calc(12px + var(--safe-t)) 12px calc(32px + var(--safe-b)) 12px;
+}
+.app{
+  max-width:520px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.err-banner{
+  display:none;
+  background:rgba(239,68,68,0.16);
+  border:1px solid rgba(239,68,68,0.55);
+  color:#fecaca;
+  padding:10px 12px;
+  border-radius:12px;
+  font-size:12px;
+  word-break:break-word;
+}
+.err-banner.show{display:block;}
+.header{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:10px 12px;
+}
+.logo{
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  background:linear-gradient(135deg,#facc15,#f97316);
+  color:#0b1121;
+  font-weight:900;
+  font-size:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 40px;
+}
+.hdr-text{
+  flex:1 1 auto;
+  min-width:0;
+}
+.hdr-title{
+  font-size:14px;
+  font-weight:800;
+  color:var(--text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.hdr-sub{
+  font-size:11px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  margin-top:2px;
+}
+.status-pill{
+  font-size:11px;
+  font-weight:700;
+  padding:5px 10px;
+  border-radius:999px;
+  background:rgba(56,189,248,0.14);
+  color:var(--cyan);
+  border:1px solid rgba(56,189,248,0.3);
+  flex:0 0 auto;
+}
+.status-pill.playing{
+  background:rgba(34,197,94,0.16);
+  color:var(--green);
+  border-color:rgba(34,197,94,0.38);
+}
+.status-pill.rec{
+  background:rgba(239,68,68,0.2);
+  color:#fca5a5;
+  border-color:rgba(239,68,68,0.5);
+}
+
+/* Tabs */
+.tabs{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:5px;
+}
+.tab-btn{
+  appearance:none;
+  border:none;
+  background:transparent;
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  padding:9px 4px;
+  border-radius:10px;
+  cursor:pointer;
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.tab-btn.active{
+  background:var(--panel2);
+  color:var(--gold);
+  box-shadow:inset 0 0 0 1px rgba(250,204,21,0.3);
+}
+.panel{display:none;flex-direction:column;gap:12px;}
+.panel.active{display:flex;}
+
+/* Cards */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.card-title{
+  font-size:13px;
+  font-weight:800;
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.card-sub{
+  font-size:11.5px;
+  color:var(--muted);
+}
+
+/* Player stage */
+.stage-wrap{
+  position:relative;
+  width:100%;
+  max-width:340px;
+  margin:0 auto;
+  aspect-ratio:9 / 16;
+  border-radius:16px;
+  overflow:hidden;
+  background:#0b1121;
+  border:1px solid rgba(148,163,184,0.22);
+  box-shadow:0 16px 40px rgba(0,0,0,0.48);
+}
+.stage-wrap canvas{
+  width:100%;
+  height:100%;
+  display:block;
+}
+.big-play{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(9,15,29,0.28);
+  border:none;
+  cursor:pointer;
+  padding:0;
+}
+.big-play.hidden{display:none;}
+.big-play-circle{
+  width:68px;
+  height:68px;
+  border-radius:50%;
+  background:rgba(250,204,21,0.94);
+  color:#0b1121;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:28px;
+  padding-left:4px;
+  box-shadow:0 10px 28px rgba(0,0,0,0.5);
+}
+
+/* Controls */
+.ctrl-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.btn{
+  appearance:none;
+  border:1px solid var(--border);
+  background:var(--panel2);
+  color:var(--text);
+  font-size:12.5px;
+  font-weight:700;
+  padding:10px 12px;
+  border-radius:12px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:40px;
+}
+.btn:active{transform:scale(0.98);}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+.btn-gold{
+  background:linear-gradient(135deg,#facc15,#f59e0b);
+  color:#0b1121;
+  border:none;
+}
+.btn-cyan{
+  background:rgba(56,189,248,0.16);
+  color:#bae6fd;
+  border-color:rgba(56,189,248,0.38);
+}
+.btn-green{
+  background:rgba(34,197,94,0.16);
+  color:#bbf7d0;
+  border-color:rgba(34,197,94,0.4);
+}
+.btn-red{
+  background:rgba(239,68,68,0.16);
+  color:#fecaca;
+  border-color:rgba(239,68,68,0.4);
+}
+.btn-sm{
+  padding:7px 10px;
+  font-size:11.5px;
+  min-height:34px;
+  border-radius:10px;
+}
+.btn-grow{flex:1 1 auto;}
+.btn-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.btn-grid-3{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+}
+.time-box{
+  font-size:12px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  color:var(--cyan);
+  background:rgba(15,23,42,0.75);
+  border:1px solid var(--border);
+  padding:6px 9px;
+  border-radius:10px;
+  white-space:nowrap;
+}
+input[type=range]{
+  width:100%;
+  accent-color:#38bdf8;
+  cursor:pointer;
+}
+.seek-wrap{flex:1 1 auto;min-width:0;}
+.chapters{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  padding-bottom:4px;
+  scrollbar-width:thin;
+}
+.chap-btn{
+  appearance:none;
+  border:1px solid var(--border);
+  background:rgba(15,23,42,0.65);
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  padding:7px 10px;
+  border-radius:10px;
+  white-space:nowrap;
+  cursor:pointer;
+  flex:0 0 auto;
+}
+.chap-btn.active{
+  background:rgba(56,189,248,0.18);
+  color:#e0f2fe;
+  border-color:rgba(56,189,248,0.5);
+}
+.toggles{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.chip-toggle{
+  appearance:none;
+  border:1px solid var(--border);
+  background:rgba(15,23,42,0.65);
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  padding:6px 10px;
+  border-radius:999px;
+  cursor:pointer;
+}
+.chip-toggle.on{
+  background:rgba(250,204,21,0.16);
+  color:var(--gold);
+  border-color:rgba(250,204,21,0.4);
+}
+.select-field, .input-field, .textarea-field{
+  width:100%;
+  background:#0a1224;
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:9px 10px;
+  font-size:12.5px;
+  font-family:inherit;
+}
+.textarea-field{
+  min-height:140px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:11.5px;
+  resize:vertical;
+  line-height:1.45;
+}
+.rec-bar{
+  display:none;
+  flex-direction:column;
+  gap:6px;
+  background:rgba(239,68,68,0.12);
+  border:1px solid rgba(239,68,68,0.4);
+  border-radius:12px;
+  padding:10px;
+}
+.rec-bar.show{display:flex;}
+.progress-track{
+  width:100%;
+  height:8px;
+  border-radius:999px;
+  background:rgba(148,163,184,0.2);
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#f97316,#facc15);
+}
+.note{
+  font-size:11.5px;
+  color:var(--muted);
+  background:rgba(15,23,42,0.65);
+  border:1px solid var(--border);
+  padding:9px 11px;
+  border-radius:10px;
+  line-height:1.45;
+}
+.note.ok{border-color:rgba(34,197,94,0.45);color:#bbf7d0;background:rgba(34,197,94,0.1);}
+.note.warn{border-color:rgba(250,204,21,0.45);color:#fef08a;background:rgba(250,204,21,0.08);}
+.note.err{border-color:rgba(239,68,68,0.45);color:#fecaca;background:rgba(239,68,68,0.12);}
+.slider-row{
+  display:grid;
+  grid-template-columns:86px 1fr 40px;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+}
+.slider-row .val{
+  text-align:right;
+  color:var(--cyan);
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+}
+.cat-block{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.cat-label{
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:0.4px;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.sfx-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.sfx-btn{
+  appearance:none;
+  border:1px solid var(--border);
+  background:rgba(15,23,42,0.75);
+  color:var(--text);
+  font-size:11.5px;
+  font-weight:600;
+  padding:8px 9px;
+  border-radius:10px;
+  cursor:pointer;
+  text-align:left;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.sfx-btn:active{background:rgba(56,189,248,0.22);border-color:var(--cyan);}
+.cue-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.cue-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:7px 10px;
+  background:rgba(15,23,42,0.72);
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-size:12px;
+}
+.cart-item{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:10px;
+  background:rgba(15,23,42,0.75);
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+.cart-item.active{
+  border-color:rgba(250,204,21,0.55);
+  background:rgba(250,204,21,0.06);
+}
+.cart-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:8px;
+}
+.cart-name{font-size:13px;font-weight:800;color:var(--text);}
+.cart-meta{font-size:11px;color:var(--muted);}
+.script-scene{
+  padding:10px;
+  background:rgba(15,23,42,0.72);
+  border:1px solid var(--border);
+  border-radius:12px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.script-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:11.5px;
+  font-weight:800;
+  color:var(--gold);
+}
+.script-text{font-size:12.5px;color:var(--text);line-height:1.45;}
+.script-sfx{font-size:11px;color:var(--cyan);}
+.hidden-input{display:none;}
+
+/* Clean Screen recording overlay */
+.clean-overlay{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  background:#000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  margin:0;
+}
+.clean-overlay.show{display:flex;}
+.clean-overlay canvas{
+  max-width:100vw;
+  max-height:100vh;
+  width:auto;
+  height:auto;
+  aspect-ratio:9 / 16;
+  display:block;
+}
+.clean-countdown{
+  position:fixed;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,0.62);
+  color:#facc15;
+  font-size:96px;
+  font-weight:900;
+  pointer-events:none;
+  gap:12px;
+}
+.clean-countdown span{
+  font-size:14px;
+  font-weight:700;
+  color:#e2e8f0;
+  letter-spacing:0.3px;
+}
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(20px + var(--safe-b));
+  transform:translateX(-50%);
+  background:#1e293b;
+  color:#f8fafc;
+  border:1px solid rgba(56,189,248,0.45);
+  padding:9px 14px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  z-index:10000;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 0.2s;
+  max-width:90vw;
+  text-align:center;
+}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="errBanner" class="err-banner"></div>
+
+  <header class="header">
+    <div class="logo">K</div>
+    <div class="hdr-text">
+      <div class="hdr-title" id="hdrTitle">Reels Console 9:16</div>
+      <div class="hdr-sub" id="hdrSub">720×1280 · 36 SFX · Автономно</div>
+    </div>
+    <div class="status-pill" id="statusPill">Пауза</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="player" type="button">🎬 Плеер</button>
+    <button class="tab-btn" data-tab="sfx" type="button">🔊 36 SFX</button>
+    <button class="tab-btn" data-tab="carts" type="button">🧩 Ролики</button>
+    <button class="tab-btn" data-tab="script" type="button">🎙️ Диктор</button>
+  </nav>
+
+  <!-- TAB 1: PLAYER -->
+  <section class="panel active" id="tab-player">
+    <div class="card">
+      <div class="stage-wrap">
+        <canvas id="stage" width="720" height="1280"></canvas>
+        <button class="big-play" id="bigPlayBtn" type="button" aria-label="Запустить видео">
+          <span class="big-play-circle">▶</span>
+        </button>
+      </div>
+
+      <div class="ctrl-row">
+        <button class="btn btn-gold" id="playBtn" type="button" style="min-width:96px">▶ Старт</button>
+        <div class="seek-wrap"><input id="seekBar" type="range" min="0" max="60" step="0.05" value="0"></div>
+        <div class="time-box" id="timeBox">00:00 / 01:00</div>
+      </div>
+
+      <div class="chapters" id="chapterStrip"></div>
+
+      <div class="toggles">
+        <button class="chip-toggle on" id="toggleCC" type="button">CC Субтитры</button>
+        <button class="chip-toggle on" id="toggleSFX" type="button">SFX Звуки</button>
+        <button class="chip-toggle on" id="toggleMusic" type="button">Музыка</button>
+        <button class="chip-toggle" id="toggleSafe" type="button">Сетка Reels</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Экспорт и запись видео (9:16)</span>
+        <span class="card-sub" id="mimeInfo">Проверка...</span>
+      </div>
+      <div class="ctrl-row">
+        <label class="card-sub" for="fpsSelect" style="white-space:nowrap">Кадры:</label>
+        <select id="fpsSelect" class="select-field" style="flex:1">
+          <option value="30" selected>30 FPS (стабильно на телефоне)</option>
+          <option value="60">60 FPS (макс. плавность, лучше на ПК)</option>
+        </select>
+      </div>
+      <div class="btn-grid">
+        <button class="btn btn-cyan" id="exportBtn" type="button">⬇ Скачать MP4</button>
+        <button class="btn btn-green" id="cleanBtn" type="button">📱 Чистый экран</button>
+      </div>
+      <div class="rec-bar" id="recBar">
+        <div class="ctrl-row" style="justify-content:space-between">
+          <span id="recText" style="font-size:12px;font-weight:700;color:#fecaca">Идёт запись...</span>
+          <button class="btn btn-red btn-sm" id="recCancelBtn" type="button">Отмена</button>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="recFill"></div></div>
+      </div>
+      <div class="ctrl-row">
+        <label class="btn btn-sm btn-grow" for="voiceFileInput" style="margin:0">
+          🎤 Загрузить озвучку (MP3/WAV)
+        </label>
+        <input class="hidden-input" type="file" id="voiceFileInput" accept="audio/*">
+        <button class="btn btn-sm btn-red" id="voiceClearBtn" type="button" style="display:none">✕</button>
+      </div>
+      <div class="note" id="exportStatus">Если мобильный браузер не сохраняет файл напрямую, нажмите «Чистый экран» (отсчёт 3-2-1) и запишите экран телефона — сразу получите MP4 для CapCut.</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 36 SFX & MIXER -->
+  <section class="panel" id="tab-sfx">
+    <div class="card">
+      <div class="card-title"><span>Микшер звука</span><button class="btn btn-sm btn-cyan" id="testMixBtn" type="button">🔊 Тест</button></div>
+      <div class="slider-row"><span>SFX эффекты</span><input id="volSfx" type="range" min="0" max="1" step="0.05" value="0.85"><span class="val" id="valSfx">85%</span></div>
+      <div class="slider-row"><span>Фон музыка</span><input id="volMusic" type="range" min="0" max="1" step="0.05" value="0.32"><span class="val" id="valMusic">32%</span></div>
+      <div class="slider-row"><span>Озвучка</span><input id="volVoice" type="range" min="0" max="1" step="0.05" value="1"><span class="val" id="valVoice">100%</span></div>
+      <div class="ctrl-row">
+        <label class="card-sub" for="musicSelect" style="white-space:nowrap">Трек:</label>
+        <select id="musicSelect" class="select-field" style="flex:1">
+          <option value="science">Science Pulse (Kurzgesagt)</option>
+          <option value="ambient">Ambient Space (спокойный)</option>
+          <option value="tech">Tech Rhythm (ритмичный)</option>
+          <option value="none">Без фоновой музыки</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Редактор SFX в сцене</span><span class="card-sub" id="cueSceneBadge">Сцена 1</span></div>
+      <select id="cueSceneSelect" class="select-field"></select>
+      <div class="ctrl-row">
+        <select id="cueSfxSelect" class="select-field" style="flex:2"></select>
+        <input id="cueTimeInput" class="input-field" type="number" min="0" max="15" step="0.1" value="0.5" style="flex:1" title="Секунда внутри сцены">
+        <button class="btn btn-gold btn-sm" id="addCueBtn" type="button">+ Доб.</button>
+      </div>
+      <div class="cue-list" id="cueList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Саундборд (36 синтезированных звуков)</span></div>
+      <div class="card-sub">Нажмите на любой звук, чтобы прослушать его вживую. Все звуки работают офлайн и записываются в видео.</div>
+      <div id="sfxBoard" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CARTRIDGES -->
+  <section class="panel" id="tab-carts">
+    <div class="card">
+      <div class="card-title"><span>Библиотека роликов</span><span class="card-sub" id="cartCount">2 шт.</span></div>
+      <div id="cartList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>+ Добавить новый картридж</span></div>
+      <div class="card-sub">Запросите новый ролик в чате → скопируйте выданный блок кода (можно прямо с ```js) → вставьте ниже и нажмите «Загрузить».</div>
+      <textarea id="cartInput" class="textarea-field" placeholder="Вставьте JS-код картриджа, например:&#10;return {&#10;  id: 'my_topic',&#10;  title: 'Моя тема',&#10;  scenes: [ ... ]&#10;};"></textarea>
+      <div class="btn-grid">
+        <button class="btn btn-gold" id="loadCartBtn" type="button">Загрузить и сохранить</button>
+        <button class="btn btn-cyan" id="copyPromptBtn" type="button">📋 Промпт для чата</button>
+      </div>
+      <div class="note" id="cartMsg" style="display:none"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Настройки консоли и PWA</span></div>
+      <div class="ctrl-row">
+        <input id="watermarkInput" class="input-field" type="text" placeholder="Подпись вверху (например @wood.physics)" maxlength="32">
+        <button class="btn btn-sm btn-cyan" id="saveWatermarkBtn" type="button">Ок</button>
+      </div>
+      <div class="btn-grid">
+        <button class="btn btn-sm" id="copyManifestBtn" type="button">📋 Копировать manifest.json</button>
+        <button class="btn btn-sm btn-red" id="resetDataBtn" type="button">Сбросить сохранённое</button>
+      </div>
+      <div class="note">Положите скопированный <b>manifest.json</b> рядом с <b>index.html</b> на GitHub, чтобы ярлык на рабочем столе открывал консоль полностью без адресной строки.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SCRIPT / NARRATOR -->
+  <section class="panel" id="tab-script">
+    <div class="card">
+      <div class="card-title">
+        <span>Сценарий диктора</span>
+        <span class="card-sub" id="scriptStats">0 слов</span>
+      </div>
+      <div class="btn-grid">
+        <button class="btn btn-gold btn-sm" id="copyFlikiBtn" type="button">📋 Текст для Fliki</button>
+        <button class="btn btn-cyan btn-sm" id="copyCapCutBtn" type="button">📋 С таймкодами (CapCut)</button>
+      </div>
+      <div class="note" id="voiceFileNote">Озвучка не загружена. После генерации MP3 во Fliki или записи на диктофон загрузите файл во вкладке «🎬 Плеер».</div>
+    </div>
+    <div id="scriptList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </section>
+</div>
+
+<!-- CLEAN SCREEN OVERLAY -->
+<div class="clean-overlay" id="cleanOverlay">
+  <canvas id="cleanCanvas" width="720" height="1280"></canvas>
+  <div class="clean-countdown" id="cleanCountdown" style="display:none">
+    <div id="cleanCountNum">3</div>
+    <span>Включите запись экрана · нажмите для выхода</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ==================== 1. ERROR BOUNDARY & SAFE HELPERS ==================== */
+var errBanner = document.getElementById("errBanner");
+function reportError(msg){
+  try{
+    if(errBanner){
+      errBanner.textContent = "Ошибка: " + String(msg);
+      errBanner.classList.add("show");
+    }
+  }catch(e){}
+}
+window.onerror = function(msg, src, line){
+  reportError(msg + (line ? " (стр. " + line + ")" : ""));
+  return false;
+};
+
+var memStore = {};
+var safeStorage = {
+  get: function(k){
+    try{ return window.localStorage.getItem(k); }catch(e){ return Object.prototype.hasOwnProperty.call(memStore,k) ? memStore[k] : null; }
+  },
+  set: function(k,v){
+    try{ window.localStorage.setItem(k,v); }catch(e){ memStore[k] = String(v); }
+  },
+  del: function(k){
+    try{ window.localStorage.removeItem(k); }catch(e){ delete memStore[k]; }
+  }
+};
+
+function $(id){ return document.getElementById(id); }
+function clamp(v,a,b){ return v < a ? a : (v > b ? b : v); }
+function lerp(a,b,t){ return a + (b - a) * t; }
+function prog(t,a,b){ return clamp((t - a) / Math.max(0.0001, b - a), 0, 1); }
+function easeOut(t){ t = clamp(t,0,1); return 1 - Math.pow(1 - t, 3); }
+function easeInOut(t){ t = clamp(t,0,1); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
+function easeOutBack(t){ t = clamp(t,0,1); var c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); }
+function fmtTime(sec){
+  sec = Math.max(0, Math.floor(sec));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+function fmtTimeF(sec){
+  sec = Math.max(0, sec);
+  var m = Math.floor(sec / 60), s = (sec % 60).toFixed(1);
+  if(parseFloat(s) < 10) s = "0" + s;
+  return (m < 10 ? "0" : "") + m + ":" + s;
+}
+var toastTimer = null;
+function showToast(msg){
+  var el = $("toast");
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+}
+function copyText(txt, okMsg){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        showToast(okMsg || "Скопировано!");
+      }).catch(function(){ fallbackCopy(txt, okMsg); });
+      return;
+    }
+  }catch(e){}
+  fallbackCopy(txt, okMsg);
+}
+function fallbackCopy(txt, okMsg){
+  try{
+    var ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast(okMsg || "Скопировано!");
+  }catch(e){
+    showToast("Не удалось скопировать");
+  }
+}
+
+/* ==================== 2. DRAWING SDK (ZONE C: 652 x 556) ==================== */
+var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+var ZONE = { x:34, y:248, w:652, h:556, cx:326, cy:278 };
+
+function rrPath(ctx, x, y, w, h, r){
+  if(w < 0){ x += w; w = -w; }
+  if(h < 0){ y += h; h = -h; }
+  r = Math.max(0, Math.min(r || 0, w/2, h/2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function safeArc(ctx, x, y, r, s, e, ccw){
+  if(r > 0.01){ ctx.arc(x, y, r, s, e, !!ccw); }
+}
+function drawGlow(ctx, cx, cy, r, color){
+  if(r <= 1) return;
+  var g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  safeArc(ctx, cx, cy, r, 0, Math.PI*2);
+  ctx.fill();
+}
+function wrapLines(ctx, text, maxW){
+  var words = String(text || "").split(/\s+/).filter(Boolean);
+  var lines = [];
+  var line = "";
+  for(var i=0; i<words.length; i++){
+    var test = line ? line + " " + words[i] : words[i];
+    if(ctx.measureText(test).width > maxW && line){
+      lines.push(line);
+      line = words[i];
+    } else {
+      line = test;
+    }
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+
+var SDK = {
+  W: ZONE.w,
+  H: ZONE.h,
+  cx: ZONE.cx,
+  cy: ZONE.cy,
+  FONT: FONT,
+  colors: {
+    water: "#38bdf8",
+    waterDark: "#0284c7",
+    heat: "#f97316",
+    danger: "#ef4444",
+    ok: "#22c55e",
+    gold: "#facc15",
+    amber: "#f59e0b",
+    oil: "#fbbf24",
+    wax: "#fde68a",
+    lacquer: "#a78bfa",
+    woodLight: "#d99d62",
+    woodMid: "#a66936",
+    woodDark: "#6e411d",
+    ink: "#f1f5f9",
+    muted: "#94a3b8",
+    panel: "rgba(15,23,42,0.86)"
+  },
+  clamp: clamp,
+  lerp: lerp,
+  prog: prog,
+  easeOut: easeOut,
+  easeInOut: easeInOut,
+  easeOutBack: easeOutBack,
+  glow: drawGlow,
+  rr: rrPath,
+  arc: safeArc,
+  fillRR: function(ctx,x,y,w,h,r,fill){
+    rrPath(ctx,x,y,w,h,r);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  },
+  strokeRR: function(ctx,x,y,w,h,r,stroke,lw){
+    rrPath(ctx,x,y,w,h,r);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw || 2;
+    ctx.stroke();
+  },
+  card: function(ctx,x,y,w,h,borderColor){
+    rrPath(ctx,x,y,w,h,18);
+    ctx.fillStyle = "rgba(15,23,42,0.82)";
+    ctx.fill();
+    ctx.strokeStyle = borderColor || "rgba(148,163,184,0.22)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  },
+  text: function(ctx, str, x, y, size, color, weight, align, maxW){
+    ctx.font = (weight || 700) + " " + (size || 20) + "px " + FONT;
+    ctx.fillStyle = color || "#f1f5f9";
+    ctx.textAlign = align || "center";
+    ctx.textBaseline = "middle";
+    if(maxW){ ctx.fillText(str, x, y, maxW); } else { ctx.fillText(str, x, y); }
+  },
+  wrapLines: wrapLines,
+  badge: function(ctx, x, y, text, bg, fg, size){
+    size = size || 16;
+    ctx.font = "800 " + size + "px " + FONT;
+    var tw = ctx.measureText(text).width;
+    var padX = 16, h = size + 16, w = tw + padX*2;
+    rrPath(ctx, x - w/2, y - h/2, w, h, h/2);
+    ctx.fillStyle = bg || "#facc15";
+    ctx.fill();
+    ctx.fillStyle = fg || "#0b1121";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 0.5);
+  },
+  arrow: function(ctx, x1, y1, x2, y2, color, lw, head){
+    lw = lw || 4;
+    head = head || 13;
+    var ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color || "#38bdf8";
+    ctx.fillStyle = color || "#38bdf8";
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang)*(head*0.55), y2 - Math.sin(ang)*(head*0.55));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head*Math.cos(ang - 0.48), y2 - head*Math.sin(ang - 0.48));
+    ctx.lineTo(x2 - head*Math.cos(ang + 0.48), y2 - head*Math.sin(ang + 0.48));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  },
+  doubleArrow: function(ctx, x1, y1, x2, y2, color, lw, label, labelOffY){
+    lw = lw || 3;
+    var head = 10;
+    var ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    // head 1
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 + head*Math.cos(ang - 0.5), y1 + head*Math.sin(ang - 0.5));
+    ctx.lineTo(x1 + head*Math.cos(ang + 0.5), y1 + head*Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+    // head 2
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head*Math.cos(ang - 0.5), y2 - head*Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - head*Math.cos(ang + 0.5), y2 - head*Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+    if(label){
+      var mx = (x1 + x2)/2, my = (y1 + y2)/2 + (labelOffY || -18);
+      SDK.badge(ctx, mx, my, label, "rgba(9,15,29,0.92)", color, 15);
+    }
+    ctx.restore();
+  },
+  callout: function(ctx, tx, ty, bx, by, label, color, align){
+    ctx.save();
+    ctx.strokeStyle = color || "#facc15";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.fillStyle = color || "#facc15";
+    ctx.beginPath();
+    safeArc(ctx, tx, ty, 5, 0, Math.PI*2);
+    ctx.fill();
+    ctx.font = "800 15px " + FONT;
+    var tw = ctx.measureText(label).width + 20;
+    var h = 30;
+    var lx = align === "right" ? bx - tw : (align === "left" ? bx : bx - tw/2);
+    rrPath(ctx, lx, by - h/2, tw, h, 8);
+    ctx.fillStyle = "rgba(9,15,29,0.94)";
+    ctx.fill();
+    ctx.strokeStyle = color || "#facc15";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#f1f5f9";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, lx + tw/2, by + 0.5);
+    ctx.restore();
+  },
+  droplet: function(ctx, x, y, r, color){
+    if(r <= 0.5) return;
+    ctx.save();
+    ctx.fillStyle = color || "#38bdf8";
+    ctx.beginPath();
+    ctx.moveTo(x, y - r*1.35);
+    ctx.bezierCurveTo(x + r*1.05, y - r*0.2, x + r*1.05, y + r*0.95, x, y + r*0.95);
+    ctx.bezierCurveTo(x - r*1.05, y + r*0.95, x - r*1.05, y - r*0.2, x, y - r*1.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.beginPath();
+    safeArc(ctx, x - r*0.28, y + r*0.18, r*0.22, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  },
+  molecule: function(ctx, x, y, r, color, label){
+    if(r < 2) return;
+    ctx.save();
+    ctx.fillStyle = color || "#38bdf8";
+    ctx.beginPath();
+    safeArc(ctx, x, y, r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if(label){
+      SDK.text(ctx, label, x, y + 0.5, Math.max(10, Math.round(r*0.72)), "#0b1121", 900, "center");
+    }
+    ctx.restore();
+  },
+  loupe: function(ctx, x, y, r, tag, drawFn){
+    ctx.save();
+    ctx.beginPath();
+    safeArc(ctx, x, y, r, 0, Math.PI*2);
+    ctx.fillStyle = "#0b1326";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    drawFn(ctx);
+    ctx.restore();
+    ctx.beginPath();
+    safeArc(ctx, x, y, r, 0, Math.PI*2);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.beginPath();
+    safeArc(ctx, x, y, r + 5, 0, Math.PI*2);
+    ctx.strokeStyle = "rgba(56,189,248,0.28)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    if(tag){
+      SDK.badge(ctx, x, y - r, tag, "#38bdf8", "#0b1121", 15);
+    }
+    ctx.restore();
+  },
+  meter: function(ctx, x, y, w, h, ratio, color, label, valText){
+    ratio = clamp(ratio, 0, 1);
+    if(label){
+      SDK.text(ctx, label, x, y - 16, 15, "#cbd5e1", 700, "left");
+    }
+    if(valText){
+      SDK.text(ctx, valText, x + w, y - 16, 15, color, 800, "right");
+    }
+    rrPath(ctx, x, y, w, h, h/2);
+    ctx.fillStyle = "rgba(148,163,184,0.18)";
+    ctx.fill();
+    if(ratio > 0.01){
+      rrPath(ctx, x, y, Math.max(h, w*ratio), h, h/2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  },
+  check: function(ctx, x, y, s, color){
+    ctx.save();
+    ctx.strokeStyle = color || "#22c55e";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - s*0.45, y);
+    ctx.lineTo(x - s*0.1, y + s*0.38);
+    ctx.lineTo(x + s*0.5, y - s*0.35);
+    ctx.stroke();
+    ctx.restore();
+  },
+  cross: function(ctx, x, y, s, color){
+    ctx.save();
+    ctx.strokeStyle = color || "#ef4444";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - s*0.38, y - s*0.38);
+    ctx.lineTo(x + s*0.38, y + s*0.38);
+    ctx.moveTo(x + s*0.38, y - s*0.38);
+    ctx.lineTo(x - s*0.38, y + s*0.38);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
+/* ==================== 3. 36 PROCEDURAL SFX + 4 MUSIC TRACKS ==================== */
+var SFX_DEFS = [
+  // Transitions (6)
+  { id:"whoosh",      name:"Свуш перехода",     cat:"Переходы" },
+  { id:"whoosh_deep", name:"Глубокий свуш",     cat:"Переходы" },
+  { id:"zoom_in",     name:"Зум внутрь",        cat:"Переходы" },
+  { id:"zoom_out",    name:"Отдаление",         cat:"Переходы" },
+  { id:"swipe",       name:"Лёгкий свайп",      cat:"Переходы" },
+  { id:"curtain",     name:"Раскрытие сцены",   cat:"Переходы" },
+  // UI & Accents (6)
+  { id:"pop",         name:"Поп акцента",       cat:"Акценты" },
+  { id:"tick",        name:"Тик шкалы",         cat:"Акценты" },
+  { id:"click_tech",  name:"Техно-клик",        cat:"Акценты" },
+  { id:"chime",       name:"Чистый аккорд",     cat:"Акценты" },
+  { id:"ding",        name:"Сигнал цифры",      cat:"Акценты" },
+  { id:"reveal",      name:"Озарение",          cat:"Акценты" },
+  // Water & Chemistry (6)
+  { id:"droplet",     name:"Капля воды",        cat:"Вода и химия" },
+  { id:"bubble",      name:"Пузырёк O₂",        cat:"Вода и химия" },
+  { id:"pour",        name:"Поток масла",       cat:"Вода и химия" },
+  { id:"absorb",      name:"Впитывание",        cat:"Вода и химия" },
+  { id:"fizz",        name:"Реакция / шипение", cat:"Вода и химия" },
+  { id:"bond",        name:"Сцепка молекул",    cat:"Вода и химия" },
+  // Wood & Physics (6)
+  { id:"creak",       name:"Скрип волокон",     cat:"Дерево и физика" },
+  { id:"crack",       name:"Треск разрыва",     cat:"Дерево и физика" },
+  { id:"wood_tap",    name:"Стук по дереву",    cat:"Дерево и физика" },
+  { id:"saw",         name:"Распил / пила",     cat:"Дерево и физика" },
+  { id:"plane",       name:"Рубанок / стружка", cat:"Дерево и физика" },
+  { id:"snap_lock",   name:"Фиксация щита",     cat:"Дерево и физика" },
+  // Tools & Mechanics (6)
+  { id:"cnc_whir",    name:"Шпиндель ЧПУ",      cat:"Механика" },
+  { id:"laser_zap",   name:"Импульс лазера",    cat:"Механика" },
+  { id:"bolt",        name:"Затяжка болта",     cat:"Механика" },
+  { id:"caliper",     name:"Замер (штанген)",   cat:"Механика" },
+  { id:"spring",      name:"Натяжение",         cat:"Механика" },
+  { id:"shutter",     name:"Затвор / фокус",    cat:"Механика" },
+  // Alerts & Heat (6)
+  { id:"warning",     name:"Предупреждение",    cat:"Статусы и тепло" },
+  { id:"error_buzz",  name:"Ошибка / отказ",    cat:"Статусы и тепло" },
+  { id:"success",     name:"Готово / галочка",  cat:"Статусы и тепло" },
+  { id:"sizzle",      name:"Нагрев / воск",     cat:"Статусы и тепло" },
+  { id:"shield",      name:"Защитный барьер",   cat:"Статусы и тепло" },
+  { id:"sweep_end",   name:"Финальный аккорд",  cat:"Статусы и тепло" }
+];
+var SFX_MAP = {};
+for(var si=0; si<SFX_DEFS.length; si++){ SFX_MAP[SFX_DEFS[si].id] = SFX_DEFS[si]; }
+
+var audioCtx = null;
+var sfxGain = null;
+var musicGain = null;
+var voiceGain = null;
+var streamDest = null;
+var noiseBuf = null;
+var musicTimer = null;
+var musicStep = 0;
+
+var state = {
+  volSfx: 0.85,
+  volMusic: 0.32,
+  volVoice: 1.0,
+  sfxOn: true,
+  musicOn: true,
+  musicMode: "science",
+  ccOn: true,
+  safeOn: false,
+  watermark: "@sm.doroshen"
+};
+
+function initAudio(){
+  try{
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return false;
+      audioCtx = new AC();
+      sfxGain = audioCtx.createGain();
+      musicGain = audioCtx.createGain();
+      voiceGain = audioCtx.createGain();
+      sfxGain.gain.value = state.sfxOn ? state.volSfx : 0;
+      musicGain.gain.value = state.musicOn ? state.volMusic : 0;
+      voiceGain.gain.value = state.volVoice;
+
+      sfxGain.connect(audioCtx.destination);
+      musicGain.connect(audioCtx.destination);
+      voiceGain.connect(audioCtx.destination);
+
+      if(typeof audioCtx.createMediaStreamDestination === "function"){
+        streamDest = audioCtx.createMediaStreamDestination();
+        sfxGain.connect(streamDest);
+        musicGain.connect(streamDest);
+        voiceGain.connect(streamDest);
+      }
+
+      var len = Math.floor(audioCtx.sampleRate * 1.0);
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for(var i=0; i<len; i++){ d[i] = Math.random()*2 - 1; }
+    }
+    if(audioCtx.state === "suspended"){ audioCtx.resume().catch(function(){}); }
+    return true;
+  }catch(e){ return false; }
+}
+
+function updateGains(duck){
+  if(!audioCtx) return;
+  try{
+    var now = audioCtx.currentTime;
+    var duckMult = duck ? 0.35 : 1.0;
+    sfxGain.gain.setTargetAtTime(state.sfxOn ? state.volSfx : 0, now, 0.03);
+    musicGain.gain.setTargetAtTime(state.musicOn && state.musicMode !== "none" ? state.volMusic * duckMult : 0, now, 0.08);
+    voiceGain.gain.setTargetAtTime(state.volVoice, now, 0.03);
+  }catch(e){}
+}
+
+function tone(type, f1, f2, dur, vol, dest, delay){
+  if(!audioCtx) return;
+  var t = audioCtx.currentTime + (delay || 0);
+  var o = audioCtx.createOscillator();
+  var g = audioCtx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(Math.max(20, f1), t);
+  if(f2 && f2 !== f1){
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+  }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol || 0.2, t + Math.min(0.015, dur*0.25));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(dest || sfxGain);
+  o.start(t);
+  o.stop(t + dur + 0.03);
+}
+
+function noise(dur, f1, f2, q, vol, filterType, delay){
+  if(!audioCtx || !noiseBuf) return;
+  var t = audioCtx.currentTime + (delay || 0);
+  var s = audioCtx.createBufferSource();
+  s.buffer = noiseBuf;
+  s.loop = dur > 0.9;
+  var f = audioCtx.createBiquadFilter();
+  f.type = filterType || "bandpass";
+  f.frequency.setValueAtTime(Math.max(40, f1), t);
+  if(f2 && f2 !== f1){
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+  }
+  f.Q.value = q || 1.2;
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol || 0.2, t + Math.min(0.02, dur*0.25));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(sfxGain);
+  s.start(t);
+  s.stop(t + dur + 0.04);
+}
+
+function playSfx(id, force){
+  if(!force && !state.sfxOn) return;
+  if(!initAudio()) return;
+  try{
+    switch(id){
+      case "whoosh":      noise(0.32, 260, 1750, 1.1, 0.26, "bandpass"); break;
+      case "whoosh_deep": noise(0.50, 110, 620, 1.4, 0.34, "lowpass"); tone("sine",95,48,0.42,0.16); break;
+      case "zoom_in":     tone("sine",210,760,0.28,0.2); noise(0.26,300,2200,2.2,0.14,"bandpass"); break;
+      case "zoom_out":    tone("sine",780,190,0.3,0.2); noise(0.26,2000,320,2.0,0.12,"bandpass"); break;
+      case "swipe":       noise(0.16, 900, 3200, 1.5, 0.18, "bandpass"); break;
+      case "curtain":     tone("triangle",240,360,0.22,0.14); tone("triangle",360,540,0.3,0.14,sfxGain,0.08); noise(0.38,200,1400,0.8,0.12,"bandpass"); break;
+
+      case "pop":         tone("sine",280,680,0.09,0.26); break;
+      case "tick":        tone("square",1250,900,0.032,0.09); break;
+      case "click_tech":  tone("triangle",1800,620,0.045,0.18); noise(0.025,3500,2000,3,0.08,"highpass"); break;
+      case "chime":       tone("sine",523.25,523.25,0.55,0.16); tone("sine",659.25,659.25,0.55,0.13,sfxGain,0.04); tone("sine",783.99,783.99,0.65,0.12,sfxGain,0.08); break;
+      case "ding":        tone("sine",1046.5,1046.5,0.38,0.18); tone("sine",2093,2093,0.22,0.06); break;
+      case "reveal":      tone("triangle",330,660,0.22,0.14); tone("sine",440,880,0.32,0.12,sfxGain,0.06); tone("sine",660,1320,0.36,0.09,sfxGain,0.12); break;
+
+      case "droplet":     tone("sine",440,1280,0.11,0.22); tone("sine",900,560,0.07,0.08,sfxGain,0.05); break;
+      case "bubble":      tone("sine",320,760,0.08,0.16); tone("sine",520,1040,0.07,0.1,sfxGain,0.09); break;
+      case "pour":        noise(0.55, 380, 960, 1.8, 0.16, "bandpass"); tone("sine",190,260,0.4,0.06); break;
+      case "absorb":      noise(0.38, 1200, 260, 2.5, 0.2, "bandpass"); break;
+      case "fizz":        noise(0.45, 2800, 5200, 0.9, 0.15, "highpass"); break;
+      case "bond":        tone("sine",587.3,880,0.14,0.16); tone("sine",880,1174.6,0.18,0.14,sfxGain,0.06); break;
+
+      case "creak":       tone("sawtooth",155,112,0.36,0.11); noise(0.32,480,290,4.5,0.12,"bandpass"); break;
+      case "crack":       noise(0.11, 2400, 480, 1.3, 0.38, "bandpass"); noise(0.08, 1400, 220, 1.0, 0.32, "lowpass", 0.045); tone("sawtooth",190,52,0.15,0.22); break;
+      case "wood_tap":    tone("triangle",280,130,0.08,0.28); noise(0.04,900,450,2.5,0.12,"bandpass"); break;
+      case "saw":         tone("sawtooth",118,136,0.42,0.12); noise(0.42,1500,1900,2.2,0.13,"bandpass"); break;
+      case "plane":       noise(0.36, 900, 2400, 1.4, 0.18, "bandpass"); break;
+      case "snap_lock":   tone("triangle",240,560,0.09,0.24); tone("sine",720,720,0.1,0.14,sfxGain,0.05); break;
+
+      case "cnc_whir":    tone("sawtooth",420,580,0.48,0.08); tone("sine",840,1160,0.48,0.06); noise(0.48,2100,2900,3.0,0.07,"bandpass"); break;
+      case "laser_zap":   tone("sawtooth",1900,180,0.18,0.16); noise(0.14,3200,800,1.5,0.12,"bandpass"); break;
+      case "bolt":        tone("square",360,210,0.05,0.14); tone("square",300,180,0.05,0.13,sfxGain,0.09); tone("triangle",620,420,0.06,0.14,sfxGain,0.18); break;
+      case "caliper":     tone("sine",920,1180,0.06,0.14); noise(0.08,2800,1800,4.0,0.08,"bandpass"); break;
+      case "spring":      tone("triangle",220,520,0.22,0.16); tone("triangle",520,260,0.18,0.12,sfxGain,0.12); break;
+      case "shutter":     noise(0.05, 2200, 800, 1.0, 0.22, "highpass"); tone("triangle",620,240,0.05,0.12,sfxGain,0.03); break;
+
+      case "warning":     tone("sawtooth",440,440,0.14,0.14); tone("sawtooth",349.2,349.2,0.2,0.14,sfxGain,0.16); break;
+      case "error_buzz":  tone("sawtooth",150,130,0.24,0.16); tone("square",115,95,0.24,0.11,sfxGain,0.03); break;
+      case "success":     tone("sine",523.25,523.25,0.14,0.16); tone("sine",659.25,659.25,0.14,0.16,sfxGain,0.09); tone("sine",1046.5,1046.5,0.34,0.18,sfxGain,0.18); break;
+      case "sizzle":      noise(0.55, 3200, 1900, 0.8, 0.16, "highpass"); break;
+      case "shield":      tone("sine",261.6,523.25,0.24,0.16); tone("triangle",392,784,0.32,0.14,sfxGain,0.06); break;
+      case "sweep_end":   tone("sine",261.6,261.6,0.9,0.14); tone("sine",392,392,0.9,0.12,sfxGain,0.04); tone("sine",523.25,523.25,1.0,0.12,sfxGain,0.08); tone("sine",659.25,659.25,1.1,0.1,sfxGain,0.12); break;
+    }
+  }catch(e){}
+}
+
+function startMusicLoop(){
+  stopMusicLoop();
+  if(!state.musicOn || state.musicMode === "none") return;
+  if(!initAudio()) return;
+  var sciNotes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 392.00];
+  var ambNotes = [196.00, 246.94, 293.66, 220.00];
+  var techNotes = [220.00, 261.63, 329.63, 261.63, 392.00, 329.63, 293.66, 246.94];
+  var interval = state.musicMode === "ambient" ? 900 : (state.musicMode === "tech" ? 260 : 340);
+
+  musicTimer = setInterval(function(){
+    if(!playing || !state.musicOn || state.musicMode === "none" || !audioCtx) return;
+    try{
+      if(state.musicMode === "science"){
+        var f = sciNotes[musicStep % sciNotes.length];
+        tone("triangle", f, f, 0.28, 0.085, musicGain);
+        if(musicStep % 4 === 0){ tone("sine", f/2, f/2, 0.72, 0.11, musicGain); }
+      } else if(state.musicMode === "ambient"){
+        var af = ambNotes[musicStep % ambNotes.length];
+        tone("sine", af, af, 1.4, 0.11, musicGain);
+        tone("triangle", af*1.5, af*1.5, 1.3, 0.04, musicGain);
+      } else if(state.musicMode === "tech"){
+        var tf = techNotes[musicStep % techNotes.length];
+        tone("sine", tf, tf*0.99, 0.16, 0.09, musicGain);
+        if(musicStep % 2 === 0){ tone("triangle", 110, 55, 0.12, 0.11, musicGain); }
+      }
+      musicStep++;
+    }catch(e){}
+  }, interval);
+}
+function stopMusicLoop(){
+  if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
+}
+
+/* ==================== 4. BUILT-IN CARTRIDGES (SCIENTIFIC & CLEAN) ==================== */
+var BUILTIN_CARTRIDGES = [
+  /* ---------- CARTRIDGE 1: OIL, WAX & LACQUER (60s, 8 SCENES) ---------- */
+  {
+    id: "wood_finish_60s",
+    title: "Масло, воск и лак",
+    subtitle: "Физика и химия защиты дерева",
+    badge: "ХИМИЯ ЗАЩИТЫ",
+    music: "science",
+    builtin: true,
+    scenes: [
+      {
+        title: "Почему голое дерево уязвимо",
+        tag: "КАПИЛЛЯРЫ",
+        color: "#38bdf8",
+        dur: 7,
+        sub: "Без защиты древесина работает как губка: открытые поры мгновенно втягивают воду, жир и грязь.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.1, id:"droplet" }, { t:2.2, id:"absorb" }, { t:3.4, id:"droplet" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 290, 250, "rgba(56,189,248,0.14)");
+          // Surface label
+          sdk.text(ctx, "ОТКРЫТЫЕ ПОРЫ И КАПИЛЛЯРЫ", 326, 46, 17, "#bae6fd", 800);
+          // Wood block
+          var bx = 96, by = 220, bw = 460, bh = 250;
+          sdk.fillRR(ctx, bx, by, bw, bh, 18, "#8c572b");
+          sdk.strokeRR(ctx, bx, by, bw, bh, 18, "#c2854c", 3);
+          // 5 vertical capillary channels
+          var cols = [160, 243, 326, 409, 492];
+          for(var i=0; i<cols.length; i++){
+            var cx = cols[i];
+            sdk.fillRR(ctx, cx - 18, by, 36, bh - 12, 10, "#3b2310");
+            // Absorbing water inside
+            var fillP = sdk.easeOut(sdk.prog(lt, 0.9 + i*0.25, 4.6 + i*0.2));
+            if(fillP > 0.01){
+              var fh = fillP * (bh - 30);
+              sdk.fillRR(ctx, cx - 14, by + 2, 28, fh, 8, i%2===0 ? "rgba(56,189,248,0.78)" : "rgba(180,120,60,0.72)");
+            }
+          }
+          // Falling droplets into pores
+          for(var j=0; j<5; j++){
+            var dp = sdk.prog(lt, 0.2 + j*0.45, 2.2 + j*0.45);
+            if(dp < 1){
+              var dy = sdk.lerp(90, 224, dp*dp);
+              sdk.droplet(ctx, cols[j], dy, 13, j%2===0 ? "#38bdf8" : "#a16207");
+            }
+          }
+          // Arrows showing suction force
+          var ap = sdk.easeOut(sdk.prog(lt, 1.5, 2.8));
+          if(ap > 0.05){
+            sdk.arrow(ctx, 160, 145, 160, 145 + ap*60, "#38bdf8", 4, 12);
+            sdk.arrow(ctx, 326, 145, 326, 145 + ap*60, "#38bdf8", 4, 12);
+            sdk.arrow(ctx, 492, 145, 492, 145 + ap*60, "#38bdf8", 4, 12);
+          }
+          sdk.callout(ctx, 492, 340, 580, 395, "Всасывание", "#38bdf8", "right");
+          sdk.badge(ctx, 326, 512, "ВОДА · ГРЯЗЬ · ЗАПАХИ ВПИТЫВАЮТСЯ ВГЛУБЬ", "rgba(56,189,248,0.16)", "#bae6fd", 14);
+        }
+      },
+      {
+        title: "Масло: пропитка вглубь",
+        tag: "ФИЗИКА",
+        color: "#fbbf24",
+        dur: 8,
+        sub: "Молекулы масла уходят внутрь верхних пор на 0.5–2 мм и не образуют толстую корку сверху.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:0.9, id:"pour" }, { t:2.2, id:"absorb" }, { t:4.0, id:"tick" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 300, 260, "rgba(251,191,36,0.14)");
+          var bx = 96, by = 190, bw = 460, bh = 270;
+          // Wood base
+          sdk.fillRR(ctx, bx, by, bw, bh, 18, "#8c572b");
+          // Upper oil-soaked zone
+          var soak = sdk.easeInOut(sdk.prog(lt, 0.8, 4.5));
+          var soakH = 128 * soak;
+          if(soakH > 2){
+            sdk.fillRR(ctx, bx, by, bw, soakH, 14, "rgba(217,119,6,0.75)");
+          }
+          sdk.strokeRR(ctx, bx, by, bw, bh, 18, "#d99d62", 3);
+          // Vessel pores
+          var cols = [165, 246, 326, 406, 487];
+          for(var i=0; i<cols.length; i++){
+            sdk.fillRR(ctx, cols[i]-14, by+2, 28, bh-18, 8, "rgba(40,22,8,0.72)");
+            var oh = Math.max(0, soak * (120 + (i%2)*14));
+            if(oh > 2){
+              sdk.fillRR(ctx, cols[i]-12, by+2, 24, oh, 6, "#fbbf24");
+            }
+          }
+          // Thin oil drops descending
+          for(var j=0; j<5; j++){
+            var dp = sdk.prog(lt, 0.3 + j*0.2, 2.2 + j*0.2);
+            if(dp < 1){
+              sdk.droplet(ctx, cols[j], sdk.lerp(95, 192, dp), 12, "#fbbf24");
+            }
+          }
+          // Dimension line for 0.5-2 mm
+          if(soak > 0.3){
+            sdk.doubleArrow(ctx, 64, by, 64, by + 126*soak, "#facc15", 3);
+            sdk.badge(ctx, 64, by - 26, "0.5–2 мм", "#facc15", "#0b1121", 13);
+          }
+          sdk.callout(ctx, 326, 188, 326, 118, "Нет толстой корки", "#22c55e", "center");
+          sdk.callout(ctx, 487, 224, 622, 142, "Поры заняты", "#fbbf24", "right");
+          sdk.badge(ctx, 326, 505, "РЕЛЬЕФ И ТЕПЛОТА ДЕРЕВА СОХРАНЯЮТСЯ", "rgba(251,191,36,0.16)", "#fde68a", 14);
+        }
+      },
+      {
+        title: "Полимеризация с кислородом",
+        tag: "ХИМИЯ · ×1000",
+        color: "#facc15",
+        dur: 8,
+        sub: "Высыхающие масла реагируют с кислородом O₂ и сшиваются в прочную эластичную сетку прямо внутри пор.",
+        sfx: [{ t:0.2, id:"zoom_in" }, { t:1.4, id:"bubble" }, { t:2.8, id:"bond" }, { t:4.2, id:"bond" }, { t:5.6, id:"shield" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 280, 260, "rgba(250,204,21,0.12)");
+          sdk.loupe(ctx, 326, 265, 198, "×1000 В ПОРЕ", function(c){
+            // Wood cell wall tint
+            c.fillStyle = "#3f2612";
+            c.fillRect(100, 50, 460, 440);
+            var bondP = sdk.easeInOut(sdk.prog(lt, 2.2, 5.8));
+            // 3 horizontal fatty-acid oil chains
+            var ys = [195, 270, 345];
+            for(var r=0; r<3; r++){
+              c.strokeStyle = bondP > 0.3 ? "#22c55e" : "#fbbf24";
+              c.lineWidth = 8;
+              c.lineCap = "round";
+              c.beginPath();
+              var wob = (1 - bondP) * 14 * Math.sin(lt*3 + r*1.4);
+              c.moveTo(185, ys[r] + wob);
+              c.quadraticCurveTo(326, ys[r] - wob, 465, ys[r] + wob*0.6);
+              c.stroke();
+              // Chain nodes
+              var xs = [215, 288, 362, 435];
+              for(var k=0; k<xs.length; k++){
+                sdk.molecule(c, xs[k], ys[r] + (k%2===0?0.3:-0.3)*wob, 12, bondP > 0.5 ? "#4ade80" : "#facc15", "");
+              }
+            }
+            // Cross-links (O2 bridges) forming!
+            var ox = [252, 326, 400];
+            for(var m=0; m<ox.length; m++){
+              var op = sdk.easeOut(sdk.prog(lt, 2.2 + m*0.7, 3.6 + m*0.7));
+              if(op > 0.01){
+                c.strokeStyle = "rgba(56,189,248," + op.toFixed(2) + ")";
+                c.lineWidth = 5;
+                c.beginPath();
+                c.moveTo(ox[m], 195);
+                c.lineTo(ox[m], 195 + 150*op);
+                c.stroke();
+                sdk.molecule(c, ox[m], 232, 13*op, "#38bdf8", "O₂");
+                sdk.molecule(c, ox[m], 308, 13*op, "#38bdf8", "O₂");
+              }
+            }
+            // Incoming O2 molecules seamlessly meeting each cross-link site
+            var startsX = [210, 326, 440];
+            var startsY = [115, 100, 115];
+            for(var inc=0; inc<3; inc++){
+              var arriveT = 2.2 + inc*0.7;
+              if(lt < arriveT){
+                var ap = sdk.easeInOut(sdk.prog(lt, 0.25 + inc*0.35, arriveT));
+                sdk.molecule(c, sdk.lerp(startsX[inc], ox[inc], ap), sdk.lerp(startsY[inc], 232, ap), 14, "#38bdf8", "O₂");
+              }
+            }
+          });
+          var cured = sdk.easeOut(sdk.prog(lt, 2.5, 6.2));
+          sdk.meter(ctx, 116, 495, 420, 18, cured, cured > 0.7 ? "#22c55e" : "#facc15", "Сшивка полимерной сетки", Math.round(cured*100) + "%");
+          sdk.text(ctx, "Полное отверждение занимает от нескольких дней до недель", 326, 535, 13.5, "#94a3b8", 600);
+        }
+      },
+      {
+        title: "Лак: жёсткая плёнка сверху",
+        tag: "БАРЬЕР",
+        color: "#a78bfa",
+        dur: 8,
+        sub: "Лак почти не заходит вглубь — он создаёт сплошной стеклянный панцирь толщиной 40–100 микрон поверх дерева.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.2, id:"shield" }, { t:2.6, id:"tick" }, { t:3.8, id:"tick" }, { t:5.0, id:"click_tech" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 280, 250, "rgba(167,139,250,0.16)");
+          var bx = 96, by = 240, bw = 460, bh = 230;
+          sdk.fillRR(ctx, bx, by, bw, bh, 18, "#8c572b");
+          var cols = [165, 246, 326, 406, 487];
+          for(var i=0; i<cols.length; i++){
+            sdk.fillRR(ctx, cols[i]-14, by+2, 28, bh-16, 8, "#3b2310");
+          }
+          // Solid film layer forming on top
+          var fp = sdk.easeOut(sdk.prog(lt, 0.5, 2.2));
+          var filmW = bw * fp;
+          if(filmW > 8){
+            sdk.fillRR(ctx, bx, by - 46, filmW, 46, 12, "rgba(167,139,250,0.72)");
+            sdk.strokeRR(ctx, bx, by - 46, filmW, 46, 12, "#ddd6fe", 3);
+            // Glass sheen stripe
+            ctx.save();
+            ctx.fillStyle = "rgba(255,255,255,0.28)";
+            ctx.fillRect(bx + 18, by - 36, Math.max(0, filmW - 36), 8);
+            ctx.restore();
+          }
+          // Water droplets bouncing off!
+          var bXs = [190, 326, 460];
+          for(var j=0; j<3; j++){
+            var bp = sdk.prog(lt, 2.2 + j*0.7, 3.8 + j*0.7);
+            var dy = bp < 0.5 ? sdk.lerp(72, 178, bp*2) : sdk.lerp(178, 108, (bp-0.5)*2);
+            var dx = bp < 0.5 ? bXs[j] : bXs[j] + (j-1)*38*(bp-0.5)*2;
+            if(bp > 0.01 && bp < 0.99){
+              sdk.droplet(ctx, dx, dy, 13, "#38bdf8");
+            }
+            if(bp >= 0.45 && bp <= 0.7){
+              sdk.cross(ctx, bXs[j], 178, 16, "#a78bfa");
+            }
+          }
+          if(fp > 0.8){
+            sdk.doubleArrow(ctx, 64, by - 46, 64, by, "#a78bfa", 3);
+            sdk.badge(ctx, 64, by - 76, "40–100 мкм", "#a78bfa", "#0b1121", 12);
+          }
+          sdk.callout(ctx, 470, 215, 560, 122, "Сплошная плёнка", "#a78bfa", "right");
+          sdk.badge(ctx, 326, 512, "МАКСИМАЛЬНАЯ ЗАЩИТА ОТ ВОДЫ И ПЯТЕН", "rgba(167,139,250,0.18)", "#e9d5ff", 14);
+        }
+      },
+      {
+        title: "Царапина и движение дерева",
+        tag: "СТРЕСС-ТЕСТ",
+        color: "#ef4444",
+        dur: 8,
+        sub: "Масло легко лечится точечно. А под трещину в лаке заходит влага — и плёнка начинает отслаиваться.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"crack" }, { t:3.0, id:"droplet" }, { t:4.2, id:"warning" }, { t:5.6, id:"success" }],
+        draw: function(ctx, lt, dur, sdk){
+          // TOP PANEL: OIL
+          sdk.card(ctx, 26, 30, 600, 224, "rgba(34,197,94,0.45)");
+          sdk.badge(ctx, 136, 62, "МАСЛО · РЕМОНТ", "#22c55e", "#0b1121", 14);
+          sdk.fillRR(ctx, 56, 118, 540, 108, 12, "#8c572b");
+          sdk.fillRR(ctx, 56, 118, 540, 50, 10, "rgba(251,191,36,0.68)");
+          // Small scratch & spot repair
+          var healP = sdk.easeOut(sdk.prog(lt, 4.2, 6.2));
+          if(healP < 0.99){
+            ctx.strokeStyle = "rgba(30,16,6," + (1 - healP).toFixed(2) + ")";
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(310, 118); ctx.lineTo(328, 146); ctx.stroke();
+          }
+          if(lt > 3.6 && lt < 5.5){
+            var hp = sdk.prog(lt, 3.6, 4.6);
+            sdk.droplet(ctx, 320, sdk.lerp(72, 114, hp), 11, "#fbbf24");
+          }
+          sdk.check(ctx, 582, 62, 22, "#22c55e");
+          sdk.text(ctx, healP > 0.5 ? "Обновил каплей масла — следа нет" : "Появилась царапина", 392, 62, 14.5, "#bbf7d0", 700, "center", 308);
+
+          // BOTTOM PANEL: LACQUER
+          sdk.card(ctx, 26, 286, 600, 234, "rgba(239,68,68,0.5)");
+          sdk.badge(ctx, 142, 318, "ЛАК · ОТСЛОЕНИЕ", "#ef4444", "#fff", 14);
+          sdk.fillRR(ctx, 56, 398, 540, 96, 12, "#8c572b");
+          var peel = sdk.easeOut(sdk.prog(lt, 2.2, 5.5));
+          // Left film
+          sdk.fillRR(ctx, 56, 370, 248, 28, 6, "rgba(167,139,250,0.82)");
+          // Right peeling flap
+          ctx.save();
+          ctx.translate(340, 398);
+          ctx.rotate(-0.42 * peel);
+          sdk.fillRR(ctx, 0, -28, 256, 28, 6, "rgba(167,139,250,0.82)");
+          ctx.restore();
+          // Moisture seeping under crack
+          if(lt > 1.8){
+            var wp = sdk.easeOut(sdk.prog(lt, 1.8, 4.8));
+            sdk.fillRR(ctx, 304, 394, 40 + 130*wp, 10, 4, "#38bdf8");
+            sdk.droplet(ctx, 322, sdk.lerp(334, 384, clamp((lt-1.8)/0.8,0,1)), 10, "#38bdf8");
+          }
+          sdk.cross(ctx, 582, 318, 22, "#ef4444");
+          sdk.text(ctx, "Влага под плёнкой — шлифовать всё", 396, 318, 14, "#fecaca", 700, "center", 300);
+        }
+      },
+      {
+        title: "Воск: гладкость и тепло",
+        tag: "ЭФФЕКТ ЛОТОСА",
+        color: "#fde68a",
+        dur: 7,
+        sub: "Воск заполняет лишь микронеровности: вода скатывается шариком, но при нагреве выше 60–65°C воск мягчает.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.3, id:"droplet" }, { t:3.0, id:"sizzle" }, { t:4.5, id:"warning" }],
+        draw: function(ctx, lt, dur, sdk){
+          // Left half: Lotus effect
+          sdk.card(ctx, 24, 52, 294, 444, "rgba(253,230,138,0.4)");
+          sdk.badge(ctx, 171, 88, "ХОЛОД · 22°C", "#fde68a", "#0b1121", 14);
+          sdk.fillRR(ctx, 54, 300, 234, 140, 14, "#8c572b");
+          // Thin wax layer
+          sdk.fillRR(ctx, 54, 286, 234, 18, 6, "#fde68a");
+          // Round beading droplet
+          var rx = 171 + Math.sin(lt*2.1)*18;
+          ctx.save();
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          sdk.arc(ctx, rx, 252, 34, 0, Math.PI*2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath();
+          sdk.arc(ctx, rx - 11, 240, 9, 0, Math.PI*2);
+          ctx.fill();
+          ctx.restore();
+          sdk.text(ctx, "Капля скатывается", 171, 178, 16, "#bae6fd", 700);
+          sdk.text(ctx, "Шёлковый блеск", 171, 466, 15, "#fde68a", 700);
+
+          // Right half: Heat ~65C
+          sdk.card(ctx, 334, 52, 294, 444, "rgba(249,115,22,0.45)");
+          var hp = sdk.easeInOut(sdk.prog(lt, 1.5, 5.2));
+          var temp = Math.round(sdk.lerp(22, 65, hp));
+          sdk.badge(ctx, 481, 88, "НАГРЕВ · " + temp + "°C", hp > 0.7 ? "#ef4444" : "#f97316", "#fff", 14);
+          sdk.fillRR(ctx, 364, 300, 234, 140, 14, "#8c572b");
+          // Melting wax thinning
+          sdk.fillRR(ctx, 364, 286 + hp*9, 234, Math.max(6, 18 - hp*10), 4, "#facc15");
+          // Thermometer bar
+          sdk.fillRR(ctx, 464, 134, 34, 130, 17, "rgba(148,163,184,0.22)");
+          sdk.fillRR(ctx, 468, 134 + (1-hp)*102, 26, 28 + hp*102, 13, hp > 0.7 ? "#ef4444" : "#f97316");
+          // Heat wavy lines
+          ctx.strokeStyle = "rgba(249,115,22," + (0.25 + hp*0.65).toFixed(2) + ")";
+          ctx.lineWidth = 3;
+          for(var w=0; w<3; w++){
+            ctx.beginPath();
+            var wx = 408 + w*72;
+            ctx.moveTo(wx, 276);
+            ctx.quadraticCurveTo(wx + Math.sin(lt*6+w)*10, 240, wx, 204);
+            ctx.stroke();
+          }
+          sdk.text(ctx, hp > 0.6 ? "Плывёт и стирается" : "Выдерживает тепло", 481, 466, 15, hp > 0.6 ? "#fca5a5" : "#fde68a", 700);
+        }
+      },
+      {
+        title: "Сравнение в цифрах",
+        tag: "ТАБЛИЦА",
+        color: "#38bdf8",
+        dur: 7,
+        sub: "Ни одно покрытие не идеально во всём: выбор зависит от воды, износа и нужного тактильного эффекта.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.0, id:"tick" }, { t:2.0, id:"tick" }, { t:3.0, id:"tick" }],
+        draw: function(ctx, lt, dur, sdk){
+          var rows = [
+            { name:"МАСЛО", c:"#fbbf24", y:62,  b:[0.62, 0.95, 0.92], l:["Средняя", "Локально легко", "Живое дерево"] },
+            { name:"ВОСК",  c:"#fde68a", y:218, b:[0.35, 0.85, 1.00], l:["Временная", "Легко натереть", "Максимум"] },
+            { name:"ЛАК",   c:"#a78bfa", y:374, b:[0.96, 0.25, 0.35], l:["Высокая", "Перешлифовка", "Плёнка сверху"] }
+          ];
+          var crit = ["Защита от воды", "Ремонт царапин", "Живая текстура"];
+          for(var r=0; r<3; r++){
+            var row = rows[r];
+            var rp = sdk.easeOut(sdk.prog(lt, 0.2 + r*0.7, 1.8 + r*0.7));
+            sdk.card(ctx, 26, row.y, 600, 134, row.c + "66");
+            sdk.badge(ctx, 98, row.y + 67, row.name, row.c, "#0b1121", 16);
+            for(var k=0; k<3; k++){
+              var by = row.y + 26 + k*34;
+              sdk.text(ctx, crit[k], 178, by + 6, 13.5, "#cbd5e1", 700, "left");
+              sdk.fillRR(ctx, 312, by, 174, 13, 6, "rgba(148,163,184,0.2)");
+              sdk.fillRR(ctx, 312, by, 174 * row.b[k] * rp, 13, 6, row.c);
+              sdk.text(ctx, row.l[k], 498, by + 6, 12.5, row.c, 800, "left", 118);
+            }
+          }
+        }
+      },
+      {
+        title: "3 правила выбора мастера",
+        tag: "ВЫВОД",
+        color: "#22c55e",
+        dur: 7,
+        sub: "Для контакта с едой — масло и воск. Для резьбы — масло-воск. Для воды и износа — полимерный лак.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.0, id:"success" }, { t:2.2, id:"success" }, { t:3.4, id:"success" }, { t:5.0, id:"sweep_end" }],
+        draw: function(ctx, lt, dur, sdk){
+          var items = [
+            { num:"1", title:"ДОСКИ И ПОСУДА", desc:"Пищевое масло + пчелиный воск сверху", c:"#fbbf24", y:66 },
+            { num:"2", title:"РЕЗЬБА И ДЕКОР", desc:"Масло-воск — сохраняет рельеф и тепло", c:"#22c55e", y:214 },
+            { num:"3", title:"ВОДА И ИЗНОС",   desc:"Акриловый или полиуретановый лак",   c:"#a78bfa", y:362 }
+          ];
+          for(var i=0; i<3; i++){
+            var it = items[i];
+            var p = sdk.easeOutBack(sdk.prog(lt, 0.3 + i*0.9, 1.4 + i*0.9));
+            var sc = 0.85 + 0.15*p;
+            ctx.save();
+            ctx.translate(326, it.y + 56);
+            ctx.scale(sc, sc);
+            ctx.globalAlpha = clamp(p, 0, 1);
+            sdk.card(ctx, -290, -54, 580, 108, it.c + "88");
+            ctx.fillStyle = it.c;
+            ctx.beginPath();
+            sdk.arc(ctx, -236, 0, 28, 0, Math.PI*2);
+            ctx.fill();
+            sdk.text(ctx, it.num, -236, 1, 24, "#0b1121", 900);
+            sdk.text(ctx, it.title, -188, -16, 19, it.c, 800, "left");
+            sdk.text(ctx, it.desc, -188, 17, 16, "#e2e8f0", 600, "left", 390);
+            sdk.check(ctx, 246, 0, 26, "#22c55e");
+            ctx.restore();
+          }
+          sdk.badge(ctx, 326, 514, "ПОКРЫВАЙТЕ ВСЕ СТОРОНЫ И ТОРЦЫ", "rgba(34,197,94,0.18)", "#bbf7d0", 14);
+        }
+      }
+    ]
+  },
+
+  /* ---------- CARTRIDGE 2: WOOD PHYSICS & CHEMISTRY (60s, 8 SCENES) ---------- */
+  {
+    id: "wood_physics_60s",
+    title: "Физика и химия дерева",
+    subtitle: "Почему доску коробит и рвёт",
+    badge: "НАУКА О ДЕРЕВЕ",
+    music: "ambient",
+    builtin: true,
+    scenes: [
+      {
+        title: "Химия клетки: цепи и вода",
+        tag: "ХИМИЯ",
+        color: "#38bdf8",
+        dur: 8,
+        sub: "Цепи целлюлозы покрыты группами –OH, как магнитами: молекулы H₂O вклиниваются между ними и раздвигают стенки.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.4, id:"bubble" }, { t:2.6, id:"bond" }, { t:4.2, id:"spring" }],
+        draw: function(ctx, lt, dur, sdk){
+          sdk.glow(ctx, 326, 260, 250, "rgba(56,189,248,0.14)");
+          var spread = sdk.easeInOut(sdk.prog(lt, 1.5, 5.2));
+          var gap = 54 + spread * 46;
+          var y1 = 260 - gap, y2 = 260 + gap;
+          // Cellulose chains
+          sdk.fillRR(ctx, 96, y1 - 24, 460, 48, 22, "#c2854c");
+          sdk.fillRR(ctx, 96, y2 - 24, 460, 48, 22, "#c2854c");
+          sdk.text(ctx, "ЦЕПЬ ЦЕЛЛЮЛОЗЫ", 326, y1, 16, "#0b1121", 900);
+          sdk.text(ctx, "ЦЕПЬ ЦЕЛЛЮЛОЗЫ", 326, y2, 16, "#0b1121", 900);
+          // Lignin bridges on edges
+          sdk.fillRR(ctx, 114, y1 + 20, 14, (y2 - y1) - 40, 4, "#784922");
+          sdk.fillRR(ctx, 524, y1 + 20, 14, (y2 - y1) - 40, 4, "#784922");
+          // -OH anchor markers
+          var xs = [196, 282, 370, 456];
+          for(var i=0; i<xs.length; i++){
+            sdk.badge(ctx, xs[i], y1 + 26, "OH", "#facc15", "#0b1121", 11);
+            sdk.badge(ctx, xs[i], y2 - 26, "OH", "#facc15", "#0b1121", 11);
+          }
+          // Water molecules wedging in
+          var wp = sdk.easeOut(sdk.prog(lt, 1.2, 3.6));
+          for(var j=0; j<3; j++){
+            var wx = 226 + j*100;
+            sdk.molecule(ctx, wx, 260, 22*wp, "#38bdf8", "H₂O");
+          }
+          if(spread > 0.2){
+            sdk.arrow(ctx, 326, y1 - 36, 326, y1 - 82, "#38bdf8", 4, 12);
+            sdk.arrow(ctx, 326, y2 + 36, 326, y2 + 82, "#38bdf8", 4, 12);
+          }
+          sdk.callout(ctx, 121, 260, 38, 444, "Лигнин (связка)", "#d99d62", "left");
+          sdk.badge(ctx, 326, 512, "БОЛЬШЕ ВОДЫ → ТОЛЩЕ СТЕНКА КЛЕТКИ", "rgba(56,189,248,0.16)", "#bae6fd", 14);
+        }
+      },
+      {
+        title: "Порог 30%: главная граница",
+        tag: "ФИЗИКА СУШКИ",
+        color: "#facc15",
+        dur: 8,
+        sub: "До 30% уходит свободная вода без усушки. Ниже 30% — вода выходит из стенок, и дерево начинает сжиматься.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"droplet" }, { t:3.6, id:"ding" }, { t:5.0, id:"creak" }],
+        draw: function(ctx, lt, dur, sdk){
+          var p = sdk.easeInOut(sdk.prog(lt, 0.5, 6.2));
+          var mc = Math.round(sdk.lerp(80, 6, p));
+          var shrink = mc < 30 ? (30 - mc) / 24 : 0;
+          // 3 hexagonal cells
+          var cxs = [180, 326, 472];
+          for(var i=0; i<3; i++){
+            var R = 64 - shrink * 16;
+            var wall = 14 - shrink * 3;
+            ctx.save();
+            ctx.translate(cxs[i], 210);
+            ctx.beginPath();
+            for(var k=0; k<6; k++){
+              var a = Math.PI/3 * k + Math.PI/6;
+              var px = Math.cos(a)*R, py = Math.sin(a)*R;
+              if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = "#c2854c"; ctx.fill();
+            ctx.beginPath();
+            for(var k2=0; k2<6; k2++){
+              var a2 = Math.PI/3 * k2 + Math.PI/6;
+              var px2 = Math.cos(a2)*(R-wall), py2 = Math.sin(a2)*(R-wall);
+              if(k2===0) ctx.moveTo(px2,py2); else ctx.lineTo(px2,py2);
+            }
+            ctx.closePath();
+            ctx.fillStyle = mc > 30 ? "rgba(56,189,248," + ((mc-30)/50 * 0.85).toFixed(2) + ")" : "#0f172a";
+            ctx.fill();
+            ctx.restore();
+          }
+          // Scale 80 -> 6
+          sdk.fillRR(ctx, 76, 360, 500, 24, 12, "rgba(148,163,184,0.2)");
+          var ratio = (80 - mc) / 74;
+          sdk.fillRR(ctx, 76, 360, 500 * ratio, 24, 12, mc > 30 ? "#38bdf8" : "#f97316");
+          // 30% marker
+          var m30x = 76 + 500 * ((80-30)/74);
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(m30x, 344); ctx.lineTo(m30x, 404); ctx.stroke();
+          sdk.badge(ctx, m30x, 326, "ПОРОГ 30%", "#facc15", "#0b1121", 13);
+          sdk.text(ctx, "Влажность: " + mc + "%", 326, 444, 30, mc > 30 ? "#38bdf8" : "#f97316", 900);
+          sdk.badge(ctx, 326, 92, mc > 30 ? "ФАЗА 1: ПОЛОСТИ КЛЕТОК" : "ФАЗА 2: СТЕНКИ КЛЕТОК", mc > 30 ? "rgba(56,189,248,0.2)" : "rgba(249,115,22,0.22)", mc > 30 ? "#bae6fd" : "#fdba74", 14);
+          sdk.text(ctx, mc > 30 ? "Уходит свободная вода · усушка 0%" : "Сжимаются стенки клеток · идёт усушка!", 326, 496, 17, mc > 30 ? "#bae6fd" : "#fdba74", 700);
+        }
+      },
+      {
+        title: "Вдоль почти 0%, поперёк — 10%",
+        tag: "АНИЗОТРОПИЯ",
+        color: "#f97316",
+        dur: 7,
+        sub: "Вдоль волокон длина почти не меняется (~0.1–0.3%). А поперёк доска «гуляет» до 5–10%!",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.3, id:"caliper" }, { t:3.0, id:"tick" }],
+        draw: function(ctx, lt, dur, sdk){
+          var p = sdk.easeOut(sdk.prog(lt, 0.8, 3.8));
+          // Stylized grain board
+          sdk.fillRR(ctx, 116, 80, 420, 170, 16, "#9a6232");
+          ctx.strokeStyle = "#6e411d"; ctx.lineWidth = 4;
+          for(var g=0; g<5; g++){
+            ctx.beginPath(); ctx.moveTo(132, 108 + g*28); ctx.lineTo(520, 108 + g*28); ctx.stroke();
+          }
+          // Arrows along vs across
+          sdk.doubleArrow(ctx, 126, 56, 526, 56, "#22c55e", 4, "ВДОЛЬ ~0.1–0.3%", -22);
+          sdk.doubleArrow(ctx, 566, 84, 566, 246, "#f97316", 4);
+          sdk.badge(ctx, 566, 272, "ПОПЕРЁК 5–10%", "#f97316", "#fff", 12);
+          // Comparison bars
+          sdk.card(ctx, 48, 318, 556, 198, "rgba(148,163,184,0.22)");
+          sdk.meter(ctx, 84, 382, 484, 24, 0.04 * p, "#22c55e", "Вдоль волокон", "~0.1–0.3%");
+          sdk.meter(ctx, 84, 460, 484, 24, 0.88 * p, "#f97316", "Поперёк волокон (в десятки раз сильнее!)", "5–10%");
+        }
+      },
+      {
+        title: "Сердцевинные лучи бревна",
+        tag: "РАДИУС VS КОЛЬЦО",
+        color: "#fbbf24",
+        dur: 8,
+        sub: "Лучи работают как спицы и сдерживают усушку по радиусу (3–5%). По кольцам дерево усыхает почти вдвое сильнее (7–10%).",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"pop" }, { t:3.2, id:"spring" }],
+        draw: function(ctx, lt, dur, sdk){
+          var cx = 326, cy = 340, R = 230;
+          // Log sector wedge
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          sdk.arc(ctx, cx, cy, R, -Math.PI*0.82, -Math.PI*0.18);
+          ctx.closePath();
+          ctx.fillStyle = "#b77942";
+          ctx.fill();
+          ctx.strokeStyle = "#5c3415"; ctx.lineWidth = 5; ctx.stroke();
+          // Concentric growth rings
+          ctx.strokeStyle = "#6e411d"; ctx.lineWidth = 4;
+          for(var r=46; r<R; r+=36){
+            ctx.beginPath();
+            sdk.arc(ctx, cx, cy, r, -Math.PI*0.82, -Math.PI*0.18);
+            ctx.stroke();
+          }
+          // Radial rays
+          var p = sdk.easeOut(sdk.prog(lt, 0.6, 2.8));
+          ctx.strokeStyle = "rgba(34,197,94," + (0.4 + p*0.6).toFixed(2) + ")";
+          ctx.lineWidth = 5;
+          for(var a=-0.72; a<=-0.28; a+=0.14){
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(Math.PI*a)*R*0.97, cy + Math.sin(Math.PI*a)*R*0.97);
+            ctx.stroke();
+          }
+          ctx.restore();
+          sdk.badge(ctx, cx, cy + 28, "СЕРДЦЕВИНА", "#facc15", "#0b1121", 13);
+          sdk.doubleArrow(ctx, cx, cy - 28, cx, cy - 208, "#22c55e", 4, "РАДИАЛЬНАЯ: 3–5%", 0);
+          sdk.badge(ctx, 326, 78, "ТАНГЕНЦИАЛЬНАЯ ПО КОЛЬЦАМ: 7–10%", "#f97316", "#fff", 14);
+          sdk.text(ctx, "Разница почти в 2 раза — именно она гнёт доску!", 326, 480, 17, "#fde68a", 700);
+        }
+      },
+      {
+        title: "Эффект «лодочки»",
+        tag: "КОРОБЛЕНИЕ",
+        color: "#f97316",
+        dur: 8,
+        sub: "Внешние кольца длиннее и усыхают сильнее внутренних — поэтому края доски при сушке выгибает ОТ сердцевины.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.5, id:"creak" }, { t:3.8, id:"warning" }],
+        draw: function(ctx, lt, dur, sdk){
+          var warp = sdk.easeInOut(sdk.prog(lt, 1.2, 5.5));
+          var mc = Math.round(sdk.lerp(20, 8, warp));
+          sdk.badge(ctx, 326, 56, "ВЛАЖНОСТЬ: " + mc + "%", warp > 0.5 ? "#f97316" : "#38bdf8", "#0b1121", 15);
+          // Cupping plank end-grain
+          var curl = warp * 58;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(96, 286 - curl);
+          ctx.quadraticCurveTo(326, 304, 556, 286 - curl);
+          ctx.lineTo(556, 342 - curl);
+          ctx.quadraticCurveTo(326, 360, 96, 342 - curl);
+          ctx.closePath();
+          ctx.fillStyle = "#b77942";
+          ctx.fill();
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; ctx.stroke();
+          // 3 curved concentric growth rings inside end-grain
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(96, 286 - curl);
+          ctx.quadraticCurveTo(326, 304, 556, 286 - curl);
+          ctx.lineTo(556, 342 - curl);
+          ctx.quadraticCurveTo(326, 360, 96, 342 - curl);
+          ctx.closePath();
+          ctx.clip();
+          ctx.strokeStyle = "#5c3415"; ctx.lineWidth = 3;
+          for(var rr=0; rr<3; rr++){
+            ctx.beginPath();
+            var off = rr * 18;
+            ctx.moveTo(100, 346 - off - curl*0.85);
+            ctx.quadraticCurveTo(326, 284 + rr*12, 552, 346 - off - curl*0.85);
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.restore();
+          // Pith dot below
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath(); sdk.arc(ctx, 326, 442, 10, 0, Math.PI*2); ctx.fill();
+          sdk.text(ctx, "СЕРДЦЕВИНА БРЕВНА", 326, 474, 14, "#facc15", 800);
+          // Upward pull arrows at edges
+          if(warp > 0.15){
+            sdk.arrow(ctx, 114, 260, 114, 180, "#ef4444", 5, 13);
+            sdk.arrow(ctx, 538, 260, 538, 180, "#ef4444", 5, 13);
+            sdk.text(ctx, "Края тянет ОТ сердцевины", 326, 152, 18, "#fca5a5", 800);
+          }
+        }
+      },
+      {
+        title: "Сезонное «дыхание»",
+        tag: "ЛЕТО VS ЗИМА",
+        color: "#38bdf8",
+        dur: 8,
+        sub: "Летом при 65% влажности щит 400 мм расширяется до ~404 мм. Зимой с батареями (25%) — сжимается до ~396 мм.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.8, id:"caliper" }, { t:4.4, id:"caliper" }],
+        draw: function(ctx, lt, dur, sdk){
+          var winter = sdk.easeInOut(sdk.prog(lt, 3.0, 5.2));
+          var hum = Math.round(sdk.lerp(65, 25, winter));
+          var widthMM = Math.round(sdk.lerp(404, 396, winter));
+          var pxW = sdk.lerp(448, 372, winter);
+          var x0 = 326 - pxW/2;
+          sdk.badge(ctx, 326, 62, winter > 0.5 ? "ЗИМА · ОТОПЛЕНИЕ · " + hum + "%" : "ЛЕТО · ВЛАЖНО · " + hum + "%", winter > 0.5 ? "#f97316" : "#38bdf8", "#0b1121", 15);
+          // Wood panel
+          sdk.fillRR(ctx, x0, 190, pxW, 170, 14, "#a66936");
+          sdk.strokeRR(ctx, x0, 190, pxW, 170, 14, "#d99d62", 3);
+          // Precision caliper rail + jaws
+          sdk.fillRR(ctx, 56, 128, 540, 16, 6, "#64748b");
+          for(var tk=76; tk<=576; tk+=25){
+            ctx.fillStyle = "rgba(15,23,42,0.55)";
+            ctx.fillRect(tk, 128, 2, (tk-76)%50===0 ? 11 : 6);
+          }
+          sdk.fillRR(ctx, x0 - 16, 140, 16, 250, 4, "#cbd5e1");
+          sdk.fillRR(ctx, x0 + pxW, 140, 16, 250, 4, "#cbd5e1");
+          // Digital readout
+          sdk.card(ctx, 196, 404, 260, 88, winter > 0.5 ? "#f97316" : "#38bdf8");
+          sdk.text(ctx, widthMM + " мм", 326, 448, 42, winter > 0.5 ? "#fb923c" : "#38bdf8", 900);
+          sdk.text(ctx, "Перепад ширины ~6–8 мм на щит 400 мм", 326, 520, 14.5, "#cbd5e1", 600);
+        }
+      },
+      {
+        title: "Почему доску разрывает",
+        tag: "НАПРЯЖЕНИЕ",
+        color: "#ef4444",
+        dur: 7,
+        sub: "Если зажать широкую доску жёсткими болтами, ей некуда сжаться зимой — и напряжение рвёт древесину трещиной.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:1.0, id:"bolt" }, { t:2.2, id:"creak" }, { t:3.6, id:"crack" }, { t:4.5, id:"error_buzz" }],
+        draw: function(ctx, lt, dur, sdk){
+          var stress = sdk.easeInOut(sdk.prog(lt, 0.8, 3.6));
+          var cracked = lt >= 3.6;
+          // Steel rail underneath
+          sdk.fillRR(ctx, 76, 310, 500, 32, 6, "#475569");
+          // Wooden board
+          sdk.fillRR(ctx, 96, 190, 460, 120, 12, "#9a6232");
+          // Rigid bolts
+          sdk.fillRR(ctx, 124, 174, 26, 180, 5, "#ef4444");
+          sdk.fillRR(ctx, 502, 174, 26, 180, 5, "#ef4444");
+          sdk.cross(ctx, 137, 152, 22, "#ef4444");
+          sdk.cross(ctx, 515, 152, 22, "#ef4444");
+          // Pulling stress arrows
+          sdk.arrow(ctx, 166, 250, 268, 250, "#f97316", 6, 14);
+          sdk.arrow(ctx, 486, 250, 384, 250, "#f97316", 6, 14);
+          // Crack!
+          if(cracked){
+            ctx.strokeStyle = "#090f1d";
+            ctx.lineWidth = 10;
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            ctx.moveTo(326, 188);
+            ctx.lineTo(314, 224);
+            ctx.lineTo(338, 256);
+            ctx.lineTo(318, 286);
+            ctx.lineTo(328, 312);
+            ctx.stroke();
+            sdk.badge(ctx, 326, 118, "ТРЕЩИНА ПО ВОЛОКНАМ!", "#ef4444", "#fff", 16);
+          } else {
+            sdk.badge(ctx, 326, 118, "ЖЁСТКОЕ КРЕПЛЕНИЕ БЕЗ ЗАЗОРА", "#f97316", "#0b1121", 14);
+          }
+          sdk.meter(ctx, 96, 434, 460, 24, stress, stress > 0.75 ? "#ef4444" : "#f97316", "Внутреннее напряжение", Math.round(stress*100) + "%");
+        }
+      },
+      {
+        title: "4 правила стабильности",
+        tag: "ПРАКТИКА",
+        color: "#22c55e",
+        dur: 6,
+        sub: "Сушка до 6–8%, чередование колец ◠ ◡ ◠ ◡, скользящие пазы и покрытие со всех сторон.",
+        sfx: [{ t:0.2, id:"whoosh" }, { t:0.9, id:"snap_lock" }, { t:1.7, id:"snap_lock" }, { t:2.5, id:"snap_lock" }, { t:3.4, id:"sweep_end" }],
+        draw: function(ctx, lt, dur, sdk){
+          var items = [
+            { x:34,  y:44,  t:"1. СУШКА 6–8%",    s:"Для дома с отоплением", c:"#38bdf8" },
+            { x:336, y:44,  t:"2. ЩИТ ◠ ◡ ◠ ◡",   s:"Кольца чередуем",       c:"#facc15" },
+            { x:34,  y:284, t:"3. ОВАЛЬНЫЙ ПАЗ",  s:"Свободный ход крепежа", c:"#f97316" },
+            { x:336, y:284, t:"4. ЗАЩИТА 360°",   s:"Все стороны и торцы",   c:"#22c55e" }
+          ];
+          for(var i=0; i<4; i++){
+            var it = items[i];
+            var p = sdk.easeOutBack(sdk.prog(lt, 0.2 + i*0.65, 1.1 + i*0.65));
+            ctx.save();
+            ctx.globalAlpha = clamp(p, 0, 1);
+            sdk.card(ctx, it.x, it.y, 282, 210, it.c + "88");
+            sdk.check(ctx, it.x + 141, it.y + 66, 40, it.c);
+            sdk.text(ctx, it.t, it.x + 141, it.y + 132, 19, it.c, 900);
+            sdk.text(ctx, it.s, it.x + 141, it.y + 168, 15, "#e2e8f0", 600);
+            ctx.restore();
+          }
+        }
+      }
+    ]
+  }
+];
+
+/* ==================== 5. STATE, CARTRIDGE LOADER & STORAGE ==================== */
+var KEY_CARTS = "kr_console_carts_v1";
+var KEY_ACTIVE = "kr_console_active_v1";
+var KEY_SETTINGS = "kr_console_settings_v1";
+var KEY_CUES = "kr_console_cues_v1";
+
+var customCarts = []; // [{id, source}]
+var allCarts = [];
+var activeCart = BUILTIN_CARTRIDGES[0];
+var sceneCuesOverride = {}; // { cartId: { sceneIdx: [{t, id}] } }
+
+var totalDur = 60;
+var curTime = 0;
+var playing = false;
+var lastFrameMs = 0;
+var firedCues = {}; // "si:ci"
+var lastSceneIdx = -1;
+
+var voiceAudio = null;
+var voiceSourceNode = null;
+var voiceObjectUrl = null;
+var voiceReady = false;
+
+var mediaRecorder = null;
+var recChunks = [];
+var recording = false;
+var recCancelFlag = false;
+var recMime = "";
+var recExt = "webm";
+
+var cleanMode = false;
+var cleanTimer = null;
+
+function sanitizeCode(raw){
+  var s = String(raw || "").trim();
+  // Strip markdown code fences ```js ... ```
+  s = s.replace(/^```(?:js|javascript|json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  // If pasted just object literal { ... }, add return
+  if(s.charAt(0) === "{"){ s = "return (" + s + ");"; }
+  return s;
+}
+
+function compileCartridge(rawCode){
+  var code = sanitizeCode(rawCode);
+  if(!code) throw new Error("Пустой код картриджа");
+  var fn = new Function("SDK", code);
+  var obj = fn(SDK);
+  if(!obj || typeof obj !== "object") throw new Error("Код должен вернуть объект { id, title, scenes: [...] }");
+  if(!Array.isArray(obj.scenes) || obj.scenes.length < 1) throw new Error("Отсутствует массив scenes");
+  for(var i=0; i<obj.scenes.length; i++){
+    var sc = obj.scenes[i];
+    if(!sc || typeof sc.draw !== "function") throw new Error("В сцене #" + (i+1) + " нет функции draw(ctx, lt, dur, sdk)");
+    if(!sc.title) sc.title = "Сцена " + (i+1);
+    if(!sc.sub) sc.sub = "";
+    sc.dur = Math.max(2, Number(sc.dur) || 7);
+    if(!Array.isArray(sc.sfx)) sc.sfx = [];
+    if(!sc.color) sc.color = "#38bdf8";
+  }
+  // Offscreen dry-run test for all scenes at t=1.0
+  var scratch = document.createElement("canvas");
+  scratch.width = ZONE.w; scratch.height = ZONE.h;
+  var sctx = scratch.getContext("2d");
+  for(var j=0; j<obj.scenes.length; j++){
+    sctx.clearRect(0, 0, ZONE.w, ZONE.h);
+    obj.scenes[j].draw(sctx, Math.min(1.5, obj.scenes[j].dur * 0.5), obj.scenes[j].dur, SDK);
+  }
+  if(!obj.id) obj.id = "custom_" + Date.now();
+  obj.id = String(obj.id).replace(/[^a-zA-Z0-9_-]/g, "_") || ("custom_" + Date.now());
+  if(!obj.title) obj.title = "Без названия";
+  if(!obj.subtitle) obj.subtitle = "Пользовательский ролик";
+  if(!obj.badge) obj.badge = "КАРТРИДЖ";
+  obj.builtin = false;
+  return obj;
+}
+
+function saveSettings(){
+  safeStorage.set(KEY_SETTINGS, JSON.stringify(state));
+}
+function loadSettings(){
+  try{
+    var raw = safeStorage.get(KEY_SETTINGS);
+    if(!raw) return;
+    var o = JSON.parse(raw);
+    if(typeof o.volSfx === "number") state.volSfx = clamp(o.volSfx,0,1);
+    if(typeof o.volMusic === "number") state.volMusic = clamp(o.volMusic,0,1);
+    if(typeof o.volVoice === "number") state.volVoice = clamp(o.volVoice,0,1);
+    if(typeof o.sfxOn === "boolean") state.sfxOn = o.sfxOn;
+    if(typeof o.musicOn === "boolean") state.musicOn = o.musicOn;
+    if(typeof o.musicMode === "string") state.musicMode = o.musicMode;
+    if(typeof o.ccOn === "boolean") state.ccOn = o.ccOn;
+    if(typeof o.safeOn === "boolean") state.safeOn = o.safeOn;
+    if(typeof o.watermark === "string") state.watermark = o.watermark.slice(0, 32);
+  }catch(e){}
+}
+function saveCustomCarts(){
+  safeStorage.set(KEY_CARTS, JSON.stringify(customCarts));
+}
+function saveCues(){
+  safeStorage.set(KEY_CUES, JSON.stringify(sceneCuesOverride));
+}
+function loadAllData(){
+  loadSettings();
+  try{
+    var rawCues = safeStorage.get(KEY_CUES);
+    if(rawCues) sceneCuesOverride = JSON.parse(rawCues) || {};
+  }catch(e){ sceneCuesOverride = {}; }
+  try{
+    var rawCarts = safeStorage.get(KEY_CARTS);
+    if(rawCarts){
+      var arr = JSON.parse(rawCarts);
+      if(Array.isArray(arr)) customCarts = arr;
+    }
+  }catch(e){ customCarts = []; }
+  rebuildCartList();
+  var actId = safeStorage.get(KEY_ACTIVE);
+  if(actId){
+    for(var i=0; i<allCarts.length; i++){
+      if(allCarts[i].id === actId){ activeCart = allCarts[i]; break; }
+    }
+  }
+  applyCartridge(activeCart, true);
+}
+function rebuildCartList(){
+  allCarts = BUILTIN_CARTRIDGES.slice();
+  for(var i=0; i<customCarts.length; i++){
+    try{
+      var compiled = compileCartridge(customCarts[i].source);
+      compiled.id = customCarts[i].id || compiled.id;
+      allCarts.push(compiled);
+    }catch(e){}
+  }
+}
+
+function getSceneCues(cart, si){
+  if(sceneCuesOverride[cart.id] && Array.isArray(sceneCuesOverride[cart.id][si])){
+    return sceneCuesOverride[cart.id][si];
+  }
+  return (cart.scenes[si] && Array.isArray(cart.scenes[si].sfx)) ? cart.scenes[si].sfx : [];
+}
+
+function calcTotalDur(cart){
+  var t = 0;
+  for(var i=0; i<cart.scenes.length; i++){ t += cart.scenes[i].dur; }
+  return t;
+}
+
+function getSceneAt(time){
+  var acc = 0;
+  for(var i=0; i<activeCart.scenes.length; i++){
+    var sc = activeCart.scenes[i];
+    if(time < acc + sc.dur || i === activeCart.scenes.length - 1){
+      return { idx:i, scene:sc, start:acc, lt: clamp(time - acc, 0, sc.dur) };
+    }
+    acc += sc.dur;
+  }
+  return { idx:0, scene:activeCart.scenes[0], start:0, lt:0 };
+}
+
+/* ==================== 6. CANVAS RENDERER (STRICT ZONES, ZERO OVERLAP) ==================== */
+var stageCanvas = $("stage");
+var stageCtx = stageCanvas.getContext("2d");
+var cleanCanvas = $("cleanCanvas");
+var cleanCtx = cleanCanvas.getContext("2d");
+
+function splitSubChunks(text, maxChars){
+  maxChars = maxChars || 74;
+  var s = String(text || "").trim();
+  if(!s) return [];
+  if(s.length <= maxChars) return [s];
+  var words = s.split(/\s+/);
+  var chunks = [];
+  var cur = "";
+  for(var i=0; i<words.length; i++){
+    var cand = cur ? cur + " " + words[i] : words[i];
+    if(cand.length > maxChars && cur){
+      chunks.push(cur);
+      cur = words[i];
+    } else {
+      cur = cand;
+    }
+  }
+  if(cur) chunks.push(cur);
+  return chunks;
+}
+
+function renderFrame(ctx, time){
+  var W = 720, H = 1280;
+  var info = getSceneAt(time);
+  var sc = info.scene;
+  var lt = info.lt;
+  var accent = sc.color || "#38bdf8";
+
+  // Background gradient (clean Kurzgesagt deep navy, zero random noise!)
+  var bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0a1020");
+  bg.addColorStop(0.5, "#101b33");
+  bg.addColorStop(1, "#090e1c");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // ZONE A: Top subtle header (y: 0..108)
+  if(state.watermark){
+    SDK.text(ctx, state.watermark.toUpperCase(), 360, 74, 15, "rgba(148,163,184,0.68)", 800);
+  }
+
+  // ZONE B: Scene Badge + Title (y: 112..236)
+  var badgeText = (activeCart.badge || "НАУКА") + " · " + (info.idx + 1) + "/" + activeCart.scenes.length;
+  var tIn = (playing && lt > 0.001) ? easeOut(prog(lt, 0, 0.32)) : 1;
+  ctx.save();
+  ctx.globalAlpha = tIn;
+  ctx.translate(0, (1 - tIn) * -10);
+  SDK.badge(ctx, 360, 128, sc.tag || badgeText, accent, "#0b1121", 15);
+
+  // Title auto-wrap / fit
+  var titleFont = 34;
+  ctx.font = "900 " + titleFont + "px " + FONT;
+  var tLines = wrapLines(ctx, sc.title, 636);
+  if(tLines.length > 2){
+    titleFont = 27;
+    ctx.font = "900 " + titleFont + "px " + FONT;
+    tLines = wrapLines(ctx, sc.title, 646).slice(0, 2);
+  }
+  ctx.fillStyle = "#f8fafc";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  if(tLines.length === 1){
+    ctx.fillText(tLines[0], 360, 186);
+  } else {
+    ctx.fillText(tLines[0], 360, 171);
+    ctx.fillText(tLines[1], 360, 206);
+  }
+  ctx.restore();
+
+  // ZONE C: Diagram Canvas (STRICT CLIP y:248..804, x:34..686)
+  ctx.save();
+  rrPath(ctx, ZONE.x, ZONE.y, ZONE.w, ZONE.h, 24);
+  ctx.fillStyle = "rgba(11,18,36,0.52)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(148,163,184,0.14)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  rrPath(ctx, ZONE.x, ZONE.y, ZONE.w, ZONE.h, 24);
+  ctx.clip();
+  ctx.translate(ZONE.x, ZONE.y);
+  ctx.globalAlpha = (playing && lt > 0.001) ? Math.max(0.15, easeOut(prog(lt, 0, 0.22))) : 1;
+  try{
+    sc.draw(ctx, lt, sc.dur, SDK);
+  }catch(e){
+    SDK.fillRR(ctx, 40, 210, 572, 136, 16, "rgba(239,68,68,0.2)");
+    SDK.text(ctx, "Ошибка сцены #" + (info.idx+1), 326, 256, 22, "#fca5a5", 800);
+    SDK.text(ctx, String(e.message || e), 326, 294, 15, "#fecaca", 600, "center", 520);
+  }
+  ctx.restore();
+
+  // ZONE D: Subtitles Card (y: 828..1004 — 24px gap below Zone C, ZERO overlap!)
+  if(state.ccOn && sc.sub){
+    var chunks = splitSubChunks(sc.sub, 72);
+    var cIdx = clamp(Math.floor((lt / Math.max(0.01, sc.dur)) * chunks.length), 0, chunks.length - 1);
+    var chunkText = chunks[cIdx];
+
+    rrPath(ctx, 40, 828, 640, 174, 22);
+    ctx.fillStyle = "rgba(8,13,26,0.92)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148,163,184,0.22)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Accent left indicator strip
+    rrPath(ctx, 40, 850, 6, 130, 3);
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    var sFont = 26;
+    ctx.font = "700 " + sFont + "px " + FONT;
+    var sLines = wrapLines(ctx, chunkText, 588);
+    if(sLines.length > 3){
+      sFont = 22;
+      ctx.font = "700 " + sFont + "px " + FONT;
+      sLines = wrapLines(ctx, chunkText, 594).slice(0, 4);
+    }
+    var lh = sFont + 10;
+    var totalH = sLines.length * lh;
+    var startY = 828 + 87 - totalH/2 + lh/2;
+    ctx.fillStyle = "#f1f5f9";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for(var i=0; i<sLines.length; i++){
+      ctx.fillText(sLines[i], 363, startY + i*lh);
+    }
+  }
+
+  // ZONE E: Sleek progress bar (y: 1026..1034)
+  rrPath(ctx, 40, 1028, 640, 8, 4);
+  ctx.fillStyle = "rgba(148,163,184,0.18)";
+  ctx.fill();
+  var overall = totalDur > 0 ? clamp(time / totalDur, 0, 1) : 0;
+  if(overall > 0.002){
+    rrPath(ctx, 40, 1028, 640 * overall, 8, 4);
+    ctx.fillStyle = accent;
+    ctx.fill();
+  }
+  // Scene divider ticks
+  var acc = 0;
+  ctx.fillStyle = "rgba(9,15,29,0.85)";
+  for(var d=0; d<activeCart.scenes.length - 1; d++){
+    acc += activeCart.scenes[d].dur;
+    var tx = 40 + 640 * (acc / totalDur);
+    ctx.fillRect(tx - 1.5, 1026, 3, 12);
+  }
+  SDK.text(ctx, badgeText, 360, 1058, 13, "rgba(148,163,184,0.55)", 700);
+
+  // Optional Instagram Reels Safe-Zone Overlay Guide
+  if(state.safeOn){
+    ctx.save();
+    ctx.fillStyle = "rgba(239,68,68,0.18)";
+    ctx.fillRect(0, 0, W, 108);       // top IG header
+    ctx.fillRect(0, 1080, W, 200);    // bottom IG caption
+    ctx.fillRect(622, 680, 98, 400);  // right IG buttons
+    ctx.strokeStyle = "#ef4444";
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 108, W-2, 972);
+    ctx.setLineDash([]);
+    SDK.badge(ctx, 360, 56, "ЗОНА ИНТЕРФЕЙСА REELS", "#ef4444", "#fff", 13);
+    SDK.badge(ctx, 360, 1180, "ЗОНА ОПИСАНИЯ REELS", "#ef4444", "#fff", 13);
+    ctx.restore();
+  }
+}
+
+/* ==================== 7. PLAYBACK ENGINE ==================== */
+function renderCurrent(){
+  renderFrame(stageCtx, curTime);
+  if(cleanMode){ renderFrame(cleanCtx, curTime); }
+}
+
+function updateUI(){
+  $("timeBox").textContent = fmtTime(curTime) + " / " + fmtTime(totalDur);
+  $("seekBar").max = String(totalDur);
+  $("seekBar").value = String(curTime);
+  var info = getSceneAt(curTime);
+  var btns = $("chapterStrip").querySelectorAll(".chap-btn");
+  for(var i=0; i<btns.length; i++){
+    if(i === info.idx) btns[i].classList.add("active");
+    else btns[i].classList.remove("active");
+  }
+  var pill = $("statusPill");
+  if(recording){
+    pill.textContent = "Запись";
+    pill.className = "status-pill rec";
+  } else if(playing){
+    pill.textContent = "Играет";
+    pill.className = "status-pill playing";
+  } else {
+    pill.textContent = "Пауза";
+    pill.className = "status-pill";
+  }
+  $("playBtn").textContent = playing ? "⏸ Пауза" : "▶ Старт";
+  if(playing || cleanMode) $("bigPlayBtn").classList.add("hidden");
+  else $("bigPlayBtn").classList.remove("hidden");
+}
+
+function syncVoiceToTime(seek){
+  if(!voiceReady || !voiceAudio) return;
+  try{
+    if(seek){
+      voiceAudio.currentTime = clamp(curTime, 0, Math.max(0.01, voiceAudio.duration || totalDur));
+    }
+    if(playing && voiceAudio.paused){
+      voiceAudio.play().catch(function(){});
+    } else if(!playing && !voiceAudio.paused){
+      voiceAudio.pause();
+    }
+  }catch(e){}
+}
+
+function checkSfxCues(prevT, newT){
+  if(!playing || !state.sfxOn) return;
+  var info = getSceneAt(newT);
+  if(info.idx !== lastSceneIdx){
+    lastSceneIdx = info.idx;
+  }
+  var cues = getSceneCues(activeCart, info.idx);
+  var prevLt = prevT - info.start;
+  for(var i=0; i<cues.length; i++){
+    var key = info.idx + ":" + i;
+    var cueT = Number(cues[i].t) || 0;
+    if(!firedCues[key] && info.lt >= cueT && prevLt <= cueT + 0.35){
+      firedCues[key] = true;
+      playSfx(cues[i].id, false);
+    }
+  }
+}
+
+function resetFiredFromTime(t){
+  firedCues = {};
+  var info = getSceneAt(t);
+  lastSceneIdx = info.idx;
+  var cues = getSceneCues(activeCart, info.idx);
+  for(var i=0; i<cues.length; i++){
+    if(info.lt > (Number(cues[i].t) || 0) + 0.15){
+      firedCues[info.idx + ":" + i] = true;
+    }
+  }
+}
+
+function tick(now){
+  if(!lastFrameMs) lastFrameMs = now;
+  var dt = clamp((now - lastFrameMs) / 1000, 0, 0.1);
+  lastFrameMs = now;
+
+  if(playing){
+    var prevT = curTime;
+    curTime += dt;
+    if(curTime >= totalDur){
+      curTime = totalDur;
+      checkSfxCues(prevT, curTime);
+      renderCurrent();
+      if(recording){
+        finishRecordingHold();
+      } else if(cleanMode){
+        pausePlayback();
+        setTimeout(function(){ if(cleanMode) exitCleanScreen(); }, 1500);
+      } else {
+        pausePlayback();
+      }
+      updateUI();
+      requestAnimationFrame(tick);
+      return;
+    }
+    checkSfxCues(prevT, curTime);
+    if(recording){
+      $("recFill").style.width = Math.round((curTime / totalDur) * 100) + "%";
+      $("recText").textContent = "Запись: " + fmtTime(curTime) + " / " + fmtTime(totalDur) + " · " + recExt.toUpperCase();
+    }
+    renderCurrent();
+    updateUI();
+  }
+  requestAnimationFrame(tick);
+}
+
+function startPlayback(fromZero){
+  initAudio();
+  if(fromZero || curTime >= totalDur - 0.05){
+    curTime = 0;
+    firedCues = {};
+    lastSceneIdx = -1;
+  } else {
+    resetFiredFromTime(curTime);
+  }
+  playing = true;
+  lastFrameMs = performance.now();
+  updateGains(voiceReady);
+  syncVoiceToTime(true);
+  startMusicLoop();
+  updateUI();
+}
+
+function pausePlayback(){
+  playing = false;
+  stopMusicLoop();
+  syncVoiceToTime(false);
+  updateGains(false);
+  updateUI();
+}
+
+/* ==================== 8. EXPORT MP4/WEBM & CLEAN SCREEN ==================== */
+function detectMime(){
+  if(typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function"){
+    return { mime:"", ext:"" };
+  }
+  var list = [
+    { mime:"video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext:"mp4" },
+    { mime:"video/mp4;codecs=avc1,mp4a.40.2", ext:"mp4" },
+    { mime:"video/mp4", ext:"mp4" },
+    { mime:"video/webm;codecs=vp9,opus", ext:"webm" },
+    { mime:"video/webm;codecs=vp8,opus", ext:"webm" },
+    { mime:"video/webm", ext:"webm" }
+  ];
+  for(var i=0; i<list.length; i++){
+    try{
+      if(MediaRecorder.isTypeSupported(list[i].mime)) return list[i];
+    }catch(e){}
+  }
+  return { mime:"", ext:"webm" };
+}
+
+function startExport(){
+  if(recording) return;
+  var det = detectMime();
+  if(typeof MediaRecorder === "undefined" || !stageCanvas.captureStream){
+    $("exportStatus").className = "note warn";
+    $("exportStatus").textContent = "Ваш браузер не поддерживает прямую запись Canvas. Нажмите «📱 Чистый экран» и запишите видео штатной записью экрана телефона.";
+    return;
+  }
+  try{
+    initAudio();
+    var fps = Number($("fpsSelect").value) || 30;
+    var stream = stageCanvas.captureStream(fps);
+    if(streamDest && streamDest.stream){
+      var aTracks = streamDest.stream.getAudioTracks();
+      for(var i=0; i<aTracks.length; i++){ stream.addTrack(aTracks[i]); }
+    }
+    recMime = det.mime;
+    recExt = det.ext || "webm";
+    recChunks = [];
+    recCancelFlag = false;
+    var opts = { videoBitsPerSecond: fps >= 60 ? 6000000 : 4000000 };
+    if(recMime) opts.mimeType = recMime;
+    mediaRecorder = new MediaRecorder(stream, opts);
+    mediaRecorder.ondataavailable = function(ev){ if(ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+    mediaRecorder.onstop = function(){
+      var wasCancelled = recCancelFlag;
+      recording = false;
+      $("recBar").classList.remove("show");
+      $("exportBtn").disabled = false;
+      updateUI();
+      if(wasCancelled || !recChunks.length){
+        $("exportStatus").className = "note";
+        $("exportStatus").textContent = "Запись отменена.";
+        return;
+      }
+      var blob = new Blob(recChunks, { type: recMime || "video/webm" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "reels-" + String(activeCart.id || "video").replace(/[^a-zA-Z0-9_-]/g, "_") + "." + recExt;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 2000);
+      $("exportStatus").className = "note ok";
+      $("exportStatus").textContent = "Готово! Файл " + a.download + " (" + (blob.size/1048576).toFixed(1) + " МБ) передан на скачивание.";
+      showToast("Видео сохранено: " + recExt.toUpperCase());
+    };
+    mediaRecorder.onerror = function(e){
+      recording = false;
+      $("recBar").classList.remove("show");
+      $("exportBtn").disabled = false;
+      pausePlayback();
+      $("exportStatus").className = "note err";
+      $("exportStatus").textContent = "Не удалось записать видео. Используйте «Чистый экран» + запись экрана.";
+    };
+
+    recording = true;
+    $("exportBtn").disabled = true;
+    $("recBar").classList.add("show");
+    $("recFill").style.width = "0%";
+    mediaRecorder.start(250);
+    startPlayback(true);
+  }catch(e){
+    recording = false;
+    $("recBar").classList.remove("show");
+    $("exportBtn").disabled = false;
+    $("exportStatus").className = "note warn";
+    $("exportStatus").textContent = "Браузер ограничил прямой экспорт (" + e.message + "). Нажмите «Чистый экран» для записи экрана.";
+  }
+}
+
+function finishRecordingHold(){
+  playing = false;
+  stopMusicLoop();
+  syncVoiceToTime(false);
+  updateUI();
+  $("recText").textContent = "Финальный кадр...";
+  setTimeout(function(){
+    if(mediaRecorder && mediaRecorder.state === "recording"){
+      mediaRecorder.stop();
+    }
+  }, 900);
+}
+
+function cancelExport(){
+  recCancelFlag = true;
+  pausePlayback();
+  if(mediaRecorder && mediaRecorder.state === "recording"){
+    mediaRecorder.stop();
+  }
+}
+
+function enterCleanScreen(){
+  pausePlayback();
+  cleanMode = true;
+  curTime = 0;
+  renderFrame(cleanCtx, 0);
+  var ov = $("cleanOverlay");
+  var cd = $("cleanCountdown");
+  var numEl = $("cleanCountNum");
+  ov.classList.add("show");
+  cd.style.display = "flex";
+  try{ if(ov.requestFullscreen) ov.requestFullscreen().catch(function(){}); }catch(e){}
+  var count = 3;
+  numEl.textContent = String(count);
+  initAudio();
+  playSfx("tick", true);
+  cleanTimer = setInterval(function(){
+    count--;
+    if(count > 0){
+      numEl.textContent = String(count);
+      playSfx("tick", true);
+    } else {
+      clearInterval(cleanTimer);
+      cleanTimer = null;
+      cd.style.display = "none";
+      startPlayback(true);
+    }
+  }, 1000);
+}
+
+function exitCleanScreen(){
+  cleanMode = false;
+  if(cleanTimer){ clearInterval(cleanTimer); cleanTimer = null; }
+  pausePlayback();
+  $("cleanOverlay").classList.remove("show");
+  $("cleanCountdown").style.display = "none";
+  try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){}); }catch(e){}
+  renderCurrent();
+}
+
+/* ==================== 9. UI BUILDERS & SYNC ==================== */
+function applyCartridge(cart, keepTime){
+  pausePlayback();
+  activeCart = cart;
+  totalDur = calcTotalDur(cart);
+  if(!keepTime) curTime = 0;
+  curTime = clamp(curTime, 0, totalDur);
+  safeStorage.set(KEY_ACTIVE, cart.id);
+
+  if(!keepTime && cart.music && ["science","ambient","tech","none"].indexOf(cart.music) >= 0){
+    state.musicMode = cart.music;
+    $("musicSelect").value = cart.music;
+    saveSettings();
+  }
+
+  $("hdrTitle").textContent = cart.title;
+  $("hdrSub").textContent = "720×1280 · " + fmtTime(totalDur) + " · " + cart.scenes.length + " сцен · 36 SFX";
+
+  buildChapters();
+  buildCueSceneSelect();
+  renderCueList();
+  renderCartList();
+  renderScript();
+  renderCurrent();
+  updateUI();
+}
+
+function buildChapters(){
+  var wrap = $("chapterStrip");
+  wrap.innerHTML = "";
+  var acc = 0;
+  for(var i=0; i<activeCart.scenes.length; i++){
+    (function(idx, start){
+      var sc = activeCart.scenes[idx];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chap-btn";
+      b.textContent = (idx+1) + ". " + (sc.tag || sc.title);
+      b.addEventListener("click", function(){
+        curTime = start + 0.05;
+        resetFiredFromTime(curTime);
+        syncVoiceToTime(true);
+        renderCurrent();
+        updateUI();
+      });
+      wrap.appendChild(b);
+    })(i, acc);
+    acc += activeCart.scenes[i].dur;
+  }
+}
+
+function buildSfxBoard(){
+  var sel = $("cueSfxSelect");
+  sel.innerHTML = "";
+  for(var i=0; i<SFX_DEFS.length; i++){
+    var op = document.createElement("option");
+    op.value = SFX_DEFS[i].id;
+    op.textContent = SFX_DEFS[i].name + " (" + SFX_DEFS[i].id + ")";
+    sel.appendChild(op);
+  }
+  var cats = {};
+  var order = [];
+  for(var j=0; j<SFX_DEFS.length; j++){
+    var c = SFX_DEFS[j].cat;
+    if(!cats[c]){ cats[c] = []; order.push(c); }
+    cats[c].push(SFX_DEFS[j]);
+  }
+  var board = $("sfxBoard");
+  board.innerHTML = "";
+  for(var oi=0; oi<order.length; oi++){
+    var cname = order[oi];
+    var block = document.createElement("div");
+    block.className = "cat-block";
+    var lbl = document.createElement("div");
+    lbl.className = "cat-label";
+    lbl.textContent = cname;
+    var grid = document.createElement("div");
+    grid.className = "sfx-grid";
+    for(var k=0; k<cats[cname].length; k++){
+      (function(s){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "sfx-btn";
+        b.textContent = "♪ " + s.name;
+        b.addEventListener("click", function(){ playSfx(s.id, true); });
+        grid.appendChild(b);
+      })(cats[cname][k]);
+    }
+    block.appendChild(lbl);
+    block.appendChild(grid);
+    board.appendChild(block);
+  }
+}
+
+function buildCueSceneSelect(){
+  var sel = $("cueSceneSelect");
+  sel.innerHTML = "";
+  for(var i=0; i<activeCart.scenes.length; i++){
+    var op = document.createElement("option");
+    op.value = String(i);
+    op.textContent = "Сцена " + (i+1) + ": " + activeCart.scenes[i].title + " (" + activeCart.scenes[i].dur + "с)";
+    sel.appendChild(op);
+  }
+}
+
+function renderCueList(){
+  var si = clamp(Number($("cueSceneSelect").value) || 0, 0, activeCart.scenes.length - 1);
+  $("cueSceneBadge").textContent = "Сцена " + (si+1) + " · до " + activeCart.scenes[si].dur + "с";
+  var cues = getSceneCues(activeCart, si);
+  var wrap = $("cueList");
+  wrap.innerHTML = "";
+  if(!cues.length){
+    wrap.innerHTML = '<div class="card-sub">В этой сцене пока нет звуковых эффектов.</div>';
+    return;
+  }
+  for(var i=0; i<cues.length; i++){
+    (function(ci){
+      var c = cues[ci];
+      var item = document.createElement("div");
+      item.className = "cue-item";
+      var name = SFX_MAP[c.id] ? SFX_MAP[c.id].name : c.id;
+      var info = document.createElement("span");
+      info.textContent = Number(c.t).toFixed(1) + "с · " + name;
+      var right = document.createElement("span");
+      right.style.display = "flex"; right.style.gap = "6px";
+      var pb = document.createElement("button");
+      pb.type = "button"; pb.className = "btn btn-sm btn-cyan"; pb.textContent = "▶";
+      pb.addEventListener("click", function(){ playSfx(c.id, true); });
+      var db = document.createElement("button");
+      db.type = "button"; db.className = "btn btn-sm btn-red"; db.textContent = "✕";
+      db.addEventListener("click", function(){
+        var copy = getSceneCues(activeCart, si).slice();
+        copy.splice(ci, 1);
+        if(!sceneCuesOverride[activeCart.id]) sceneCuesOverride[activeCart.id] = {};
+        sceneCuesOverride[activeCart.id][si] = copy;
+        saveCues();
+        renderCueList();
+        renderScript();
+      });
+      right.appendChild(pb); right.appendChild(db);
+      item.appendChild(info); item.appendChild(right);
+      wrap.appendChild(item);
+    })(i);
+  }
+}
+
+function renderCartList(){
+  var wrap = $("cartList");
+  wrap.innerHTML = "";
+  $("cartCount").textContent = allCarts.length + " шт.";
+  for(var i=0; i<allCarts.length; i++){
+    (function(cart){
+      var item = document.createElement("div");
+      item.className = "cart-item" + (cart.id === activeCart.id ? " active" : "");
+      var top = document.createElement("div");
+      top.className = "cart-top";
+      var left = document.createElement("div");
+      var nm = document.createElement("div"); nm.className = "cart-name"; nm.textContent = cart.title;
+      var mt = document.createElement("div"); mt.className = "cart-meta";
+      mt.textContent = cart.subtitle + " · " + fmtTime(calcTotalDur(cart)) + " · " + cart.scenes.length + " сцен" + (cart.builtin ? " · встроен" : " · свой");
+      left.appendChild(nm); left.appendChild(mt);
+      top.appendChild(left);
+      item.appendChild(top);
+
+      var btns = document.createElement("div");
+      btns.style.display = "flex"; btns.style.gap = "6px";
+      var sel = document.createElement("button");
+      sel.type = "button";
+      sel.className = "btn btn-sm " + (cart.id === activeCart.id ? "btn-gold" : "btn-cyan");
+      sel.textContent = cart.id === activeCart.id ? "✓ Открыт" : "Открыть";
+      sel.addEventListener("click", function(){
+        applyCartridge(cart, false);
+        showToast("Открыт: " + cart.title);
+      });
+      btns.appendChild(sel);
+
+      if(!cart.builtin){
+        var del = document.createElement("button");
+        del.type = "button"; del.className = "btn btn-sm btn-red"; del.textContent = "Удалить";
+        del.addEventListener("click", function(){
+          customCarts = customCarts.filter(function(x){ return x.id !== cart.id; });
+          saveCustomCarts();
+          rebuildCartList();
+          if(activeCart.id === cart.id) applyCartridge(allCarts[0], false);
+          else renderCartList();
+          showToast("Ролик удалён");
+        });
+        var cpy = document.createElement("button");
+        cpy.type = "button"; cpy.className = "btn btn-sm btn-cyan"; cpy.textContent = "Код";
+        cpy.addEventListener("click", function(){
+          for(var ci=0; ci<customCarts.length; ci++){
+            if(customCarts[ci].id === cart.id){ copyText(customCarts[ci].source, "Код ролика скопирован!"); return; }
+          }
+        });
+        btns.appendChild(cpy);
+        btns.appendChild(del);
+      }
+      item.appendChild(btns);
+      wrap.appendChild(item);
+    })(allCarts[i]);
+  }
+}
+
+function renderScript(){
+  var wrap = $("scriptList");
+  wrap.innerHTML = "";
+  var acc = 0, words = 0;
+  for(var i=0; i<activeCart.scenes.length; i++){
+    var sc = activeCart.scenes[i];
+    var start = acc, end = acc + sc.dur;
+    acc = end;
+    words += String(sc.sub || "").split(/\s+/).filter(Boolean).length;
+
+    var box = document.createElement("div");
+    box.className = "script-scene";
+    var hd = document.createElement("div"); hd.className = "script-head";
+    hd.innerHTML = "<span>" + (i+1) + ". " + escapeHtml(sc.title) + "</span><span>" + fmtTimeF(start) + "–" + fmtTimeF(end) + "</span>";
+    var tx = document.createElement("div"); tx.className = "script-text"; tx.textContent = sc.sub || "(без текста)";
+    box.appendChild(hd); box.appendChild(tx);
+    var cues = getSceneCues(activeCart, i);
+    if(cues.length){
+      var sf = document.createElement("div"); sf.className = "script-sfx";
+      sf.textContent = "SFX: " + cues.map(function(c){ return Number(c.t).toFixed(1) + "с " + c.id; }).join(" · ");
+      box.appendChild(sf);
+    }
+    wrap.appendChild(box);
+  }
+  var wpm = totalDur > 0 ? Math.round((words / totalDur) * 60) : 0;
+  $("scriptStats").textContent = words + " слов · ~" + wpm + " сл/мин";
+}
+function escapeHtml(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+/* ==================== 10. EVENT WIRING ==================== */
+var tabBtns = document.querySelectorAll(".tab-btn");
+for(var ti=0; ti<tabBtns.length; ti++){
+  tabBtns[ti].addEventListener("click", function(){
+    var id = this.getAttribute("data-tab");
+    for(var k=0; k<tabBtns.length; k++) tabBtns[k].classList.remove("active");
+    this.classList.add("active");
+    var panels = document.querySelectorAll(".panel");
+    for(var p=0; p<panels.length; p++) panels[p].classList.remove("active");
+    $("tab-" + id).classList.add("active");
+  });
+}
+
+$("playBtn").addEventListener("click", function(){ if(playing) pausePlayback(); else startPlayback(false); });
+$("bigPlayBtn").addEventListener("click", function(){ startPlayback(curTime >= totalDur - 0.1); });
+$("seekBar").addEventListener("input", function(){
+  curTime = clamp(Number(this.value) || 0, 0, totalDur);
+  resetFiredFromTime(curTime);
+  syncVoiceToTime(true);
+  renderCurrent();
+  updateUI();
+});
+
+function syncToggles(){
+  $("toggleCC").classList.toggle("on", state.ccOn);
+  $("toggleSFX").classList.toggle("on", state.sfxOn);
+  $("toggleMusic").classList.toggle("on", state.musicOn);
+  $("toggleSafe").classList.toggle("on", state.safeOn);
+  $("volSfx").value = String(state.volSfx); $("valSfx").textContent = Math.round(state.volSfx*100) + "%";
+  $("volMusic").value = String(state.volMusic); $("valMusic").textContent = Math.round(state.volMusic*100) + "%";
+  $("volVoice").value = String(state.volVoice); $("valVoice").textContent = Math.round(state.volVoice*100) + "%";
+  $("musicSelect").value = state.musicMode;
+  $("watermarkInput").value = state.watermark;
+}
+
+$("toggleCC").addEventListener("click", function(){ state.ccOn = !state.ccOn; saveSettings(); syncToggles(); renderCurrent(); });
+$("toggleSFX").addEventListener("click", function(){ state.sfxOn = !state.sfxOn; saveSettings(); syncToggles(); updateGains(voiceReady); });
+$("toggleMusic").addEventListener("click", function(){
+  state.musicOn = !state.musicOn; saveSettings(); syncToggles(); updateGains(voiceReady);
+  if(playing){ if(state.musicOn) startMusicLoop(); else stopMusicLoop(); }
+});
+$("toggleSafe").addEventListener("click", function(){ state.safeOn = !state.safeOn; saveSettings(); syncToggles(); renderCurrent(); });
+
+$("volSfx").addEventListener("input", function(){ state.volSfx = Number(this.value); saveSettings(); syncToggles(); updateGains(voiceReady); });
+$("volMusic").addEventListener("input", function(){ state.volMusic = Number(this.value); saveSettings(); syncToggles(); updateGains(voiceReady); });
+$("volVoice").addEventListener("input", function(){ state.volVoice = Number(this.value); saveSettings(); syncToggles(); updateGains(voiceReady); });
+$("musicSelect").addEventListener("change", function(){
+  state.musicMode = this.value; saveSettings();
+  if(playing) startMusicLoop();
+});
+$("testMixBtn").addEventListener("click", function(){ playSfx("chime", true); setTimeout(function(){ playSfx("whoosh", true); }, 280); });
+
+$("exportBtn").addEventListener("click", startExport);
+$("recCancelBtn").addEventListener("click", cancelExport);
+$("cleanBtn").addEventListener("click", enterCleanScreen);
+$("cleanOverlay").addEventListener("click", exitCleanScreen);
+
+$("cueSceneSelect").addEventListener("change", renderCueList);
+$("addCueBtn").addEventListener("click", function(){
+  var si = clamp(Number($("cueSceneSelect").value) || 0, 0, activeCart.scenes.length - 1);
+  var sfxId = $("cueSfxSelect").value;
+  var maxT = activeCart.scenes[si].dur;
+  var t = clamp(Number($("cueTimeInput").value) || 0, 0, maxT - 0.1);
+  var list = getSceneCues(activeCart, si).slice();
+  list.push({ t: Number(t.toFixed(2)), id: sfxId });
+  list.sort(function(a,b){ return a.t - b.t; });
+  if(!sceneCuesOverride[activeCart.id]) sceneCuesOverride[activeCart.id] = {};
+  sceneCuesOverride[activeCart.id][si] = list;
+  saveCues();
+  resetFiredFromTime(curTime);
+  playSfx(sfxId, true);
+  renderCueList();
+  renderScript();
+  showToast("Звук добавлен");
+});
+
+$("voiceFileInput").addEventListener("change", function(){
+  var f = this.files && this.files[0];
+  if(!f) return;
+  try{
+    initAudio();
+    if(voiceObjectUrl){ URL.revokeObjectURL(voiceObjectUrl); }
+    voiceObjectUrl = URL.createObjectURL(f);
+    if(!voiceAudio){
+      voiceAudio = new Audio();
+      voiceAudio.crossOrigin = "anonymous";
+    }
+    voiceAudio.src = voiceObjectUrl;
+    voiceAudio.load();
+    if(audioCtx && !voiceSourceNode && typeof audioCtx.createMediaElementSource === "function"){
+      voiceSourceNode = audioCtx.createMediaElementSource(voiceAudio);
+      voiceSourceNode.connect(voiceGain);
+    }
+    voiceReady = true;
+    $("voiceClearBtn").style.display = "inline-flex";
+    $("voiceFileNote").className = "note ok";
+    $("voiceFileNote").textContent = "Загружена озвучка: " + f.name + ". Она пойдёт синхронно с видео и попадёт в экспорт.";
+    showToast("Озвучка загружена");
+  }catch(e){
+    showToast("Не удалось загрузить аудио");
+  }
+});
+$("voiceClearBtn").addEventListener("click", function(){
+  try{
+    if(voiceAudio){ voiceAudio.pause(); voiceAudio.src = ""; }
+    if(voiceObjectUrl){ URL.revokeObjectURL(voiceObjectUrl); voiceObjectUrl = null; }
+  }catch(e){}
+  voiceReady = false;
+  $("voiceClearBtn").style.display = "none";
+  $("voiceFileInput").value = "";
+  $("voiceFileNote").className = "note";
+  $("voiceFileNote").textContent = "Озвучка удалена.";
+});
+
+$("loadCartBtn").addEventListener("click", function(){
+  var raw = $("cartInput").value;
+  var msg = $("cartMsg");
+  msg.style.display = "block";
+  try{
+    var compiled = compileCartridge(raw);
+    for(var bi=0; bi<BUILTIN_CARTRIDGES.length; bi++){
+      if(BUILTIN_CARTRIDGES[bi].id === compiled.id){ compiled.id = compiled.id + "_custom_" + Date.now(); break; }
+    }
+    customCarts = customCarts.filter(function(x){ return x.id !== compiled.id; });
+    customCarts.push({ id: compiled.id, source: sanitizeCode(raw) });
+    saveCustomCarts();
+    rebuildCartList();
+    var fresh = null;
+    for(var i=0; i<allCarts.length; i++){ if(allCarts[i].id === compiled.id) fresh = allCarts[i]; }
+    applyCartridge(fresh || compiled, false);
+    msg.className = "note ok";
+    msg.textContent = "Картридж «" + compiled.title + "» успешно загружен и сохранён (" + compiled.scenes.length + " сцен, " + fmtTime(calcTotalDur(compiled)) + ")!";
+    $("cartInput").value = "";
+    showToast("Картридж сохранён!");
+  }catch(e){
+    msg.className = "note err";
+    msg.textContent = "Не удалось загрузить: " + e.message;
+  }
+});
+
+$("copyPromptBtn").addEventListener("click", function(){
+  var prompt = [
+    "Напиши JS-картридж для моей консоли Kurzgesagt Reels Console 9:16 (формат 720x1280, зона рисования строго 652x556).",
+    "Тема: [ВПИШИ ТЕМУ].",
+    "Длительность: 55-60 секунд, ровно 8 сцен по 6-8 секунд.",
+    "Правила визуала: чистая научная инфографика в стиле Kurzgesagt, БЕЗ случайных звёзд, конфетти и визуального шума — только 1 главная схема на сцену (разрез, молекулы, шкалы, стрелки, сравнения). Выводи только валидный JS-код вида `return { id, title, subtitle, badge, music, scenes: [...] };`.",
+    "В каждой сцене: { title, tag, color, dur, sub, sfx: [{t, id}], draw(ctx, lt, dur, sdk){} }.",
+    "Координаты draw(): x от 0 до 652, y от 0 до 556 (центр: 326, 278).",
+    "Методы sdk: glow, fillRR, strokeRR, rr, arc, card, text(ctx,str,x,y,size,color,weight,align,maxW), badge, arrow, doubleArrow, callout, droplet, molecule, loupe(ctx,x,y,r,tag,fn), meter, check, cross, clamp, lerp, prog, easeOut, easeInOut, easeOutBack.",
+    "Доступные SFX id: whoosh, whoosh_deep, zoom_in, zoom_out, swipe, curtain, pop, tick, click_tech, chime, ding, reveal, droplet, bubble, pour, absorb, fizz, bond, creak, crack, wood_tap, saw, plane, snap_lock, cnc_whir, laser_zap, bolt, caliper, spring, shutter, warning, error_buzz, success, sizzle, shield, sweep_end."
+  ].join("\n");
+  copyText(prompt, "Промпт для чата скопирован!");
+});
+
+$("saveWatermarkBtn").addEventListener("click", function(){
+  state.watermark = $("watermarkInput").value.trim().slice(0, 32);
+  saveSettings(); renderCurrent(); showToast("Подпись сохранена");
+});
+
+$("copyManifestBtn").addEventListener("click", function(){
+  var man = JSON.stringify({
+    name: "Kurzgesagt Reels Console 9:16",
+    short_name: "Reels Studio",
+    start_url: "./",
+    scope: "./",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#090f1d",
+    theme_color: "#0b1121",
+    icons: [{
+      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230b1121'/%3E%3Crect x='16' y='16' width='160' height='160' rx='32' fill='%23facc15'/%3E%3Cpolygon points='76,56 138,96 76,136' fill='%230b1121'/%3E%3C/svg%3E",
+      sizes: "192x192",
+      type: "image/svg+xml",
+      purpose: "any maskable"
+    }]
+  }, null, 2);
+  copyText(man, "manifest.json скопирован!");
+});
+
+$("resetDataBtn").addEventListener("click", function(){
+  if(!confirm("Сбросить загруженные картриджи, пользовательские SFX и настройки?")) return;
+  safeStorage.del(KEY_CARTS); safeStorage.del(KEY_CUES); safeStorage.del(KEY_ACTIVE); safeStorage.del(KEY_SETTINGS);
+  customCarts = []; sceneCuesOverride = {};
+  state.watermark = "@sm.doroshen"; state.ccOn = true; state.sfxOn = true; state.musicOn = true; state.safeOn = false;
+  rebuildCartList(); syncToggles(); applyCartridge(allCarts[0], false);
+  showToast("Данные сброшены");
+});
+
+$("copyFlikiBtn").addEventListener("click", function(){
+  var lines = activeCart.scenes.map(function(sc){ return sc.sub; }).filter(Boolean);
+  copyText(lines.join("\n\n"), "Текст для Fliki скопирован!");
+});
+$("copyCapCutBtn").addEventListener("click", function(){
+  var acc = 0, out = [];
+  for(var i=0; i<activeCart.scenes.length; i++){
+    var sc = activeCart.scenes[i];
+    out.push("[" + fmtTimeF(acc) + "–" + fmtTimeF(acc + sc.dur) + "] " + sc.title + "\n" + sc.sub);
+    acc += sc.dur;
+  }
+  copyText(out.join("\n\n"), "Сценарий с таймкодами скопирован!");
+});
+
+/* ==================== 11. BOOTSTRAP ==================== */
+function init(){
+  var det = detectMime();
+  if(det.ext === "mp4"){
+    $("mimeInfo").textContent = "Формат: MP4 (поддержан)";
+    $("exportBtn").textContent = "⬇ Скачать MP4";
+  } else if(det.ext === "webm"){
+    $("mimeInfo").textContent = "Формат: WebM (для MP4 — Чистый экран)";
+    $("exportBtn").textContent = "⬇ Скачать WebM";
+  } else {
+    $("mimeInfo").textContent = "Только запись экрана";
+  }
+  buildSfxBoard();
+  loadAllData();
+  syncToggles();
+  renderCurrent();
+  updateUI();
+  requestAnimationFrame(tick);
+}
+
+init();
+})();
+</script>
+</body>
+</html>
