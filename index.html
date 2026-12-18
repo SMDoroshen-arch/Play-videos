@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio · v9</title>
+<title>Reels Studio · v9.1</title>
 <style>
   :root {
     --bg: #070b14;
@@ -132,7 +132,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9.1</span></div>
     <nav class="tabs" id="tabNav">
       <button class="tab-btn active" data-tab="player">Плеер</button>
       <button class="tab-btn" data-tab="cartridges">Ролики</button>
@@ -1595,10 +1595,10 @@
     if (m) return { ok: false, error: "Запрещённый идентификатор: " + m[1] };
     try {
       var fn = new Function(
-        "window","document","localStorage","sessionStorage","fetch","XMLHttpRequest","WebSocket","eval","Function","globalThis","self","navigator","location",
+        "window","document","localStorage","sessionStorage","fetch","XMLHttpRequest","WebSocket","Function","globalThis","self","navigator","location",
         '"use strict";\n' + code
       );
-      var obj = fn(undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined);
+      var obj = fn(undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined);
       if (!obj || typeof obj !== "object" || !Array.isArray(obj.scenes) || obj.scenes.length === 0) {
         return { ok: false, error: "Нужен объект с массивом scenes." };
       }
