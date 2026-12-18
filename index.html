@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio · v10.3 (MP4 Fix)</title>
+<title>Reels Studio · v10.4 (Audited)</title>
 <style>
   :root {
     --bg: #070b14;
@@ -144,7 +144,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v10.3</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v10.4</span></div>
     <nav class="tabs" id="tabNav">
       <button class="tab-btn active" data-tab="player">Плеер</button>
       <button class="tab-btn" data-tab="cartridges">Ролики</button>
@@ -894,49 +894,53 @@
       arrow: arrow, doubleArrow: doubleArrow, callout: callout, pinCallout: pinCallout,
       droplet: droplet, molecule: molecule, loupe: loupe, meter: meter,
       check: check, cross: cross, isoBlock: isoBlock,
-      // PixelUnseen-style outlined retro headline text
+      // PixelUnseen-style outlined retro headline text (theme-aware contrast)
       pixelText: function(ctx, str, x, y, size, fill, outlineW) {
         ctx.save();
         ctx.font = "900 " + (size || 36) + "px " + font;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.lineJoin = "round";
         ctx.lineWidth = outlineW || Math.max(6, Math.round((size || 36) * 0.22));
-        ctx.strokeStyle = "#060911";
+        ctx.strokeStyle = theme.isLight ? "#faf6ea" : "#060911";
         ctx.strokeText(String(str), x, y, 660);
-        ctx.fillStyle = fill || "#ffffff";
+        ctx.fillStyle = fill || (theme.isLight ? "#0f172a" : "#ffffff");
         ctx.fillText(String(str), x, y, 660);
         ctx.restore();
       },
-      // Top-left time counter + segmented pixel progress bar (like ~1 MIN, ~8 HOURS, ~2 YEARS)
+      // Top-left time counter + segmented pixel progress bar (theme-aware)
       timeHud: function(ctx, label, frac, accent) {
         if (!label) return;
+        var fg = theme.isLight ? "#0f172a" : "#ffffff";
+        var ol = theme.isLight ? "#faf6ea" : "#060911";
         ctx.save();
         ctx.font = "900 32px " + font;
         ctx.textAlign = "left"; ctx.textBaseline = "top";
-        ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "#060911";
+        ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = ol;
         ctx.strokeText(String(label), 34, 86);
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = fg;
         ctx.fillText(String(label), 34, 86);
-        // Segmented pixel bar underneath
         var segs = 12, sw = 12, gap = 4, bx = 34, by = 128;
         var filled = Math.round(clamp(frac || 0, 0, 1) * segs);
         for (var i = 0; i < segs; i++) {
-          ctx.fillStyle = "#060911";
+          ctx.fillStyle = ol;
           ctx.fillRect(bx + i * (sw + gap) - 2, by - 2, sw + 4, 12);
-          ctx.fillStyle = i < filled ? (accent || "#facc15") : "#334155";
+          ctx.fillStyle = i < filled ? (accent || "#facc15") : (theme.isLight ? "#94a3b8" : "#334155");
           ctx.fillRect(bx + i * (sw + gap), by, sw, 8);
         }
         ctx.restore();
       },
       // Crisp vertical pointer line from short title down to exact detail
       pinLine: function(ctx, x, yTop, yBot) {
+        if (yBot <= yTop + 6) return;
+        var fg = theme.isLight ? "#0f172a" : "#ffffff";
+        var ol = theme.isLight ? "#faf6ea" : "#060911";
         ctx.save();
-        ctx.strokeStyle = "#060911"; ctx.lineWidth = 5;
+        ctx.strokeStyle = ol; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, yBot); ctx.stroke();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+        ctx.strokeStyle = fg; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, yBot); ctx.stroke();
-        ctx.fillStyle = "#060911"; ctx.fillRect(x - 5, yBot - 5, 10, 10);
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 3, yBot - 3, 6, 6);
+        ctx.fillStyle = ol; ctx.fillRect(x - 5, yBot - 5, 10, 10);
+        ctx.fillStyle = fg; ctx.fillRect(x - 3, yBot - 3, 6, 6);
         ctx.restore();
       }
     };
@@ -956,8 +960,8 @@
   ];
 
   var audioCtx = null, masterGain = null, sfxGain = null, musicGain = null, voiceGain = null, mediaDest = null;
-  var musicTimer = null, musicStep = 0;
-  var voiceBuffer = null, voiceSource = null, voiceName = "";
+  var cachedNoiseBuf = null;
+  var voiceBuffer = null, voiceSource = null, voiceName = "", voicePlaying = false;
 
   function unlockAudioNow() {
     if (!audioCtx) return;
@@ -1004,12 +1008,21 @@
     unlockAudioNow();
   }
 
-  function makeNoiseBuffer(dur) {
-    var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+  function getNoiseBuffer() {
+    if (cachedNoiseBuf && cachedNoiseBuf.sampleRate === audioCtx.sampleRate) return cachedNoiseBuf;
+    var len = Math.max(1, Math.floor(audioCtx.sampleRate * 1.2));
     var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     var d = buf.getChannelData(0);
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    cachedNoiseBuf = buf;
     return buf;
+  }
+  function startNoiseSlice(src, t0, dur) {
+    var buf = getNoiseBuffer();
+    var maxStart = Math.max(0, buf.duration - dur - 0.01);
+    var offset = maxStart > 0 ? Math.random() * maxStart : 0;
+    src.buffer = buf;
+    src.start(t0, offset, Math.min(dur + 0.02, buf.duration - offset));
   }
 
   function getActiveSoundProfile() {
@@ -1027,15 +1040,17 @@
     var waveBias = prof === "chiptune" ? "square" : (prof === "heavy" ? "sawtooth" : null);
     var pitchMul = prof === "chiptune" ? 1.15 : (prof === "heavy" ? 0.85 : (prof === "wood" ? 0.92 : 1.0));
 
-    function tone(type, f0, f1, dur, vol, delay) {
+    function tone(type, f0, f1, dur, vol, delay, allowBias) {
       var t0 = now + (delay || 0);
+      var useType = (allowBias && waveBias) ? waveBias : type;
+      var useMul = allowBias ? pitchMul : 1.0;
       var o = audioCtx.createOscillator();
       var g = audioCtx.createGain();
-      o.type = waveBias || type;
-      o.frequency.setValueAtTime(Math.max(20, f0 * pitchMul), t0);
-      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * pitchMul), t0 + dur);
+      o.type = useType;
+      o.frequency.setValueAtTime(Math.max(20, f0 * useMul), t0);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * useMul), t0 + dur);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime((vol || 0.25) * (waveBias === "square" ? 0.72 : 1.0), t0 + 0.01);
+      g.gain.linearRampToValueAtTime((vol || 0.25) * (useType === "square" ? 0.72 : 1.0), t0 + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       o.connect(g); g.connect(sfxGain);
       o.start(t0); o.stop(t0 + dur + 0.02);
@@ -1044,14 +1059,13 @@
     function noise(dur, bpFreq, q, vol, delay) {
       var t0 = now + (delay || 0);
       var src = audioCtx.createBufferSource();
-      src.buffer = makeNoiseBuffer(dur);
       var flt = audioCtx.createBiquadFilter();
       flt.type = "bandpass"; flt.frequency.setValueAtTime(bpFreq || 900, t0); flt.Q.value = q || 1.2;
       var g = audioCtx.createGain();
       g.gain.setValueAtTime(vol || 0.22, t0);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       src.connect(flt); flt.connect(g); g.connect(sfxGain);
-      src.start(t0); src.stop(t0 + dur + 0.02);
+      startNoiseSlice(src, t0, dur);
     }
 
     switch(id) {
@@ -1062,8 +1076,8 @@
       case "swipe":        noise(0.16, 1800, 1.4, 0.22); break;
       case "curtain":      noise(0.32, 650, 0.8, 0.2); tone("triangle", 320, 520, 0.28, 0.12); break;
       case "pop":          tone("sine", 420, 780, 0.08, 0.26); break;
-      case "tick":         tone("square", 1100, 600, 0.035, 0.12); break;
-      case "click_tech":   tone("square", 1600, 900, 0.04, 0.14); tone("sine", 700, 900, 0.05, 0.1, 0.03); break;
+      case "tick":         tone("square", 1100, 600, 0.035, 0.12, 0, true); break;
+      case "click_tech":   tone("square", 1600, 900, 0.04, 0.14, 0, true); tone("sine", 700, 900, 0.05, 0.1, 0.03, false); break;
       case "chime":        tone("sine", 880, 880, 0.35, 0.18); tone("sine", 1320, 1320, 0.38, 0.14, 0.05); break;
       case "ding":         tone("sine", 1046, 1046, 0.32, 0.22); break;
       case "reveal":       tone("triangle", 440, 660, 0.16, 0.18); tone("triangle", 660, 880, 0.24, 0.18, 0.12); break;
@@ -1076,17 +1090,17 @@
       case "creak":        tone("sawtooth", 190, 130, 0.28, 0.12); break;
       case "crack":        noise(0.16, 1500, 0.7, 0.36); tone("sawtooth", 240, 65, 0.18, 0.24); break;
       case "wood_tap":     tone("triangle", 310, 160, 0.08, 0.3); noise(0.04, 1400, 2.2, 0.16); break;
-      case "saw":          tone("sawtooth", 170, 190, 0.26, 0.16); noise(0.24, 2100, 1.5, 0.2); break;
+      case "saw":          tone("sawtooth", 170, 190, 0.26, 0.16, 0, true); noise(0.24, 2100, 1.5, 0.2); break;
       case "plane":        noise(0.28, 1650, 1.8, 0.22); tone("triangle", 280, 240, 0.22, 0.1); break;
-      case "snap_lock":    tone("square", 950, 420, 0.05, 0.22); tone("sine", 520, 840, 0.07, 0.18, 0.04); break;
-      case "cnc_whir":     tone("sawtooth", 420, 560, 0.36, 0.12); noise(0.36, 2600, 3.0, 0.12); break;
-      case "laser_zap":    tone("sawtooth", 1400, 240, 0.18, 0.18); break;
-      case "bolt":         tone("square", 620, 280, 0.06, 0.2); tone("square", 720, 320, 0.06, 0.16, 0.07); break;
+      case "snap_lock":    tone("square", 950, 420, 0.05, 0.22, 0, true); tone("sine", 520, 840, 0.07, 0.18, 0.04, false); break;
+      case "cnc_whir":     tone("sawtooth", 420, 560, 0.36, 0.12, 0, true); noise(0.36, 2600, 3.0, 0.12); break;
+      case "laser_zap":    tone("sawtooth", 1400, 240, 0.18, 0.18, 0, true); break;
+      case "bolt":         tone("square", 620, 280, 0.06, 0.2, 0, true); tone("square", 720, 320, 0.06, 0.16, 0.07, true); break;
       case "caliper":      tone("sine", 1450, 1200, 0.07, 0.16); break;
       case "spring":       tone("sine", 260, 620, 0.22, 0.2); tone("sine", 620, 380, 0.14, 0.14, 0.14); break;
       case "shutter":      noise(0.06, 2400, 1.2, 0.26); break;
-      case "warning":      tone("square", 520, 520, 0.12, 0.18); tone("square", 440, 440, 0.16, 0.18, 0.14); break;
-      case "error_buzz":   tone("sawtooth", 150, 125, 0.28, 0.22); break;
+      case "warning":      tone("square", 520, 520, 0.12, 0.18, 0, true); tone("square", 440, 440, 0.16, 0.18, 0.14, true); break;
+      case "error_buzz":   tone("sawtooth", 150, 125, 0.28, 0.22, 0, true); break;
       case "success":      tone("triangle", 523, 523, 0.12, 0.2); tone("triangle", 659, 659, 0.14, 0.2, 0.1); tone("triangle", 784, 784, 0.24, 0.22, 0.2); break;
       case "sizzle":       noise(0.38, 4200, 0.9, 0.18); break;
       case "shield":       tone("sine", 420, 840, 0.25, 0.18); tone("triangle", 630, 1260, 0.28, 0.14, 0.08); break;
@@ -1094,10 +1108,10 @@
       // 8 NEW SFX
       case "cam_zoom":     noise(0.22, 700, 1.2, 0.2); tone("sine", 180, 420, 0.24, 0.16); break;
       case "cam_pan":      noise(0.18, 1200, 1.4, 0.18); tone("triangle", 320, 260, 0.16, 0.1); break;
-      case "metal_clang":  tone("square", 860, 310, 0.18, 0.16); tone("triangle", 1340, 520, 0.22, 0.14, 0.02); break;
+      case "metal_clang":  tone("square", 860, 310, 0.18, 0.16, 0, true); tone("triangle", 1340, 520, 0.22, 0.14, 0.02, false); break;
       case "chip_fly":     noise(0.08, 3200, 2.2, 0.22); tone("sine", 920, 1480, 0.06, 0.12); break;
-      case "spindle_load": tone("sawtooth", 340, 240, 0.42, 0.16); noise(0.4, 1800, 2.5, 0.14); break;
-      case "retro_fail":   tone("square", 440, 440, 0.12, 0.16); tone("square", 370, 370, 0.12, 0.16, 0.13); tone("square", 293, 220, 0.26, 0.18, 0.26); break;
+      case "spindle_load": tone("sawtooth", 340, 240, 0.42, 0.16, 0, true); noise(0.4, 1800, 2.5, 0.14); break;
+      case "retro_fail":   tone("square", 440, 440, 0.12, 0.16, 0, true); tone("square", 370, 370, 0.12, 0.16, 0.13, true); tone("square", 293, 220, 0.26, 0.18, 0.26, true); break;
       case "paper_flip":   noise(0.12, 2600, 0.9, 0.24); break;
       case "sub_drop":     tone("sine", 120, 38, 0.45, 0.3); break;
       default:             tone("sine", 520, 640, 0.08, 0.16);
@@ -1131,9 +1145,10 @@
   function playMusicStep(mode, stepIdx) {
     if (!mode || mode === "none" || !audioCtx || !musicGain) return;
     var tr = MUSIC_TRACKS[mode] || MUSIC_TRACKS.science;
-    var stepSec = (60 / tr.bpm) / 2;
+    var stepSec = ((60 / tr.bpm) / 2) / Math.max(0.5, state.tempo || 1.0);
     var now = audioCtx.currentTime;
-    var duck = voiceBuffer ? 0.42 : 1.0;
+    var isVoiceActive = voicePlaying && voiceBuffer && (state.curTime * state.tempo < voiceBuffer.duration);
+    var duck = isVoiceActive ? 0.42 : 1.0;
 
     // Lead arpeggio note
     var freq = tr.lead[stepIdx % tr.lead.length];
@@ -1178,44 +1193,42 @@
       // Crisp 8-bit snare on off-beats (step 2, 6, ...) for chiptune / industrial / cyber / tech
       if (stepIdx % 4 === 2 && (mode === "chiptune" || mode === "industrial_beat" || mode === "cyber_synth" || mode === "tech")) {
         var snSrc = audioCtx.createBufferSource();
-        snSrc.buffer = makeNoiseBuffer(0.075);
         var snFlt = audioCtx.createBiquadFilter();
         snFlt.type = "highpass"; snFlt.frequency.setValueAtTime(1800, now);
         var snG = audioCtx.createGain();
         snG.gain.setValueAtTime(0.14 * duck, now);
         snG.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
         snSrc.connect(snFlt); snFlt.connect(snG); snG.connect(musicGain);
-        snSrc.start(now); snSrc.stop(now + 0.08);
+        startNoiseSlice(snSrc, now, 0.075);
       }
     }
     // Crisp 8-bit hi-hat tick on odd eighth-notes in chiptune
     if (stepIdx % 2 === 1 && (mode === "chiptune" || mode === "industrial_beat")) {
       var hhSrc = audioCtx.createBufferSource();
-      hhSrc.buffer = makeNoiseBuffer(0.025);
       var hhFlt = audioCtx.createBiquadFilter();
       hhFlt.type = "highpass"; hhFlt.frequency.setValueAtTime(6500, now);
       var hhG = audioCtx.createGain();
       hhG.gain.setValueAtTime(0.07 * duck, now);
       hhG.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
       hhSrc.connect(hhFlt); hhFlt.connect(hhG); hhG.connect(musicGain);
-      hhSrc.start(now); hhSrc.stop(now + 0.03);
+      startNoiseSlice(hhSrc, now, 0.025);
     }
   }
 
   function getBeatInfo(t) {
     var mode = resolveMusicMode();
     var tr = MUSIC_TRACKS[mode] || MUSIC_TRACKS.chiptune;
-    var stepSec = (60 / tr.bpm) / 2; // eighth-note step
+    var stepSec = ((60 / tr.bpm) / 2) / Math.max(0.5, state.tempo || 1.0);
     var exactStep = Math.max(0, t) / stepSec;
     var stepIdx = Math.floor(exactStep);
     var stepFrac = exactStep - stepIdx;
     var beatIdx = Math.floor(stepIdx / 2);
     var beatFrac = (exactStep / 2) - beatIdx;
-    // Sharp punchy decay from 1.0 -> 0.0 on every beat and every step
     var beatPulse = Math.pow(1 - Math.min(1, beatFrac * 2.2), 2);
     var stepPulse = Math.pow(1 - Math.min(1, stepFrac * 2.5), 2);
     return {
-      bpm: tr.bpm, stepSec: stepSec,
+      bpm: tr.bpm * Math.max(0.5, state.tempo || 1.0),
+      stepSec: stepSec,
       stepIdx: stepIdx, beatIdx: beatIdx,
       stepPulse: stepPulse, beatPulse: beatPulse
     };
@@ -1224,13 +1237,13 @@
   function updateMusicForTime(t) {
     if (!state.playing || !activeMusicMode || activeMusicMode === "none") return;
     var tr = MUSIC_TRACKS[activeMusicMode] || MUSIC_TRACKS.science;
-    var stepSec = (60 / tr.bpm) / 2;
+    var stepSec = ((60 / tr.bpm) / 2) / Math.max(0.5, state.tempo || 1.0);
     var stepIdx = Math.floor(Math.max(0, t) / stepSec);
+    if (stepIdx < lastMusicStepPlayed) lastMusicStepPlayed = -1;
     if (stepIdx !== lastMusicStepPlayed) {
       lastMusicStepPlayed = stepIdx;
       playMusicStep(activeMusicMode, stepIdx);
 
-      // Rhythmic Beat-Sync SFX (e.g. crunch/sizzle/tick locked to the exact beat!)
       var info = getSceneAt(t);
       var bs = info && info.scene && info.scene.beatSfx;
       if (bs && bs.id) {
@@ -1259,22 +1272,29 @@
   function stopMusic() {
     activeMusicMode = "none";
     lastMusicStepPlayed = -1;
-    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
   }
 
   function startVoiceAt(sec) {
     stopVoice();
     if (!voiceBuffer || !audioCtx || !voiceGain) return;
-    if (sec >= voiceBuffer.duration) return;
-    voiceSource = audioCtx.createBufferSource();
-    voiceSource.buffer = voiceBuffer;
-    voiceSource.connect(voiceGain);
-    try { voiceSource.start(0, Math.max(0, sec)); } catch(e) {}
+    var offset = Math.max(0, sec * state.tempo);
+    if (offset >= voiceBuffer.duration) return;
+    var src = audioCtx.createBufferSource();
+    src.buffer = voiceBuffer;
+    src.playbackRate.value = Math.max(0.5, state.tempo || 1.0);
+    src.connect(voiceGain);
+    src.onended = function() {
+      if (voiceSource === src) { voiceSource = null; voicePlaying = false; }
+    };
+    voiceSource = src;
+    voicePlaying = true;
+    try { src.start(0, offset); } catch(e) { voicePlaying = false; voiceSource = null; }
   }
 
   function stopVoice() {
+    voicePlaying = false;
     if (voiceSource) {
-      try { voiceSource.stop(); } catch(e) {}
+      try { voiceSource.onended = null; voiceSource.stop(); } catch(e) {}
       try { voiceSource.disconnect(); } catch(e) {}
       voiceSource = null;
     }
@@ -1290,67 +1310,164 @@
       var view = new DataView(buf);
       var bytes = new Uint8Array(buf);
       var len = bytes.length;
-      var moovTimescale = 1000;
       function readStr(off) { return String.fromCharCode(bytes[off], bytes[off+1], bytes[off+2], bytes[off+3]); }
-      function patchBoxes(start, end) {
+      function readU64(off) { return view.getUint32(off, false) * 4294967296 + view.getUint32(off + 4, false); }
+      function writeU64(off, val) {
+        var safe = Math.max(0, Math.round(val));
+        view.setUint32(off, Math.floor(safe / 4294967296), false);
+        view.setUint32(off + 4, safe >>> 0, false);
+      }
+      function readBoxHeader(pos, end) {
+        if (pos + 8 > end) return null;
+        var sz = view.getUint32(pos, false);
+        var hdr = 8;
+        if (sz === 1) {
+          if (pos + 16 > end) return null;
+          sz = readU64(pos + 8);
+          hdr = 16;
+        } else if (sz === 0) {
+          sz = end - pos;
+        }
+        if (sz < hdr || pos + sz > end) return null;
+        return { size: sz, hdr: hdr, type: readStr(pos + 4), dataStart: pos + hdr, end: pos + sz };
+      }
+
+      // Pass 1: find mvhd timescale inside moov first (even if box order varies)
+      var moovTimescale = 1000;
+      function findMoovTimescale(start, end) {
         var pos = start;
-        while (pos + 8 <= end) {
-          var size = view.getUint32(pos, false);
-          if (size === 0) size = end - pos;
-          if (size < 8 || pos + size > end) break;
-          var type = readStr(pos + 4);
-          if (type === "moov" || type === "trak" || type === "mdia" || type === "mvex" || type === "minf" || type === "edts") {
-            patchBoxes(pos + 8, pos + size);
-          } else if (type === "mvhd") {
-            var ver = bytes[pos + 8];
-            if (ver === 0 && pos + 28 <= end) {
-              var ts = view.getUint32(pos + 20, false);
-              if (ts > 0) { moovTimescale = ts; view.setUint32(pos + 24, Math.round(durationSec * ts), false); }
-            } else if (ver === 1 && pos + 40 <= end) {
-              var ts1 = view.getUint32(pos + 28, false);
-              if (ts1 > 0) {
-                moovTimescale = ts1;
-                var d64 = Math.round(durationSec * ts1);
-                view.setUint32(pos + 32, Math.floor(d64 / 4294967296), false);
-                view.setUint32(pos + 36, d64 >>> 0, false);
-              }
-            }
-          } else if (type === "tkhd") {
-            var tver = bytes[pos + 8];
-            if (tver === 0 && pos + 36 <= end) {
-              view.setUint32(pos + 28, Math.round(durationSec * moovTimescale), false);
-            } else if (tver === 1 && pos + 48 <= end) {
-              var td64 = Math.round(durationSec * moovTimescale);
-              view.setUint32(pos + 36, Math.floor(td64 / 4294967296), false);
-              view.setUint32(pos + 40, td64 >>> 0, false);
-            }
-          } else if (type === "mdhd") {
-            var mver = bytes[pos + 8];
-            if (mver === 0 && pos + 28 <= end) {
-              var mts = view.getUint32(pos + 20, false);
-              if (mts > 0) view.setUint32(pos + 24, Math.round(durationSec * mts), false);
-            } else if (mver === 1 && pos + 40 <= end) {
-              var mts1 = view.getUint32(pos + 28, false);
-              if (mts1 > 0) {
-                var md64 = Math.round(durationSec * mts1);
-                view.setUint32(pos + 32, Math.floor(md64 / 4294967296), false);
-                view.setUint32(pos + 36, md64 >>> 0, false);
-              }
-            }
-          } else if (type === "mehd") {
-            var ever = bytes[pos + 8];
-            if (ever === 0 && pos + 16 <= end) {
-              view.setUint32(pos + 12, Math.round(durationSec * moovTimescale), false);
-            } else if (ever === 1 && pos + 20 <= end) {
-              var ed64 = Math.round(durationSec * moovTimescale);
-              view.setUint32(pos + 12, Math.floor(ed64 / 4294967296), false);
-              view.setUint32(pos + 16, ed64 >>> 0, false);
+        while (pos < end) {
+          var b = readBoxHeader(pos, end);
+          if (!b) break;
+          if (b.type === "moov") {
+            findMoovTimescale(b.dataStart, b.end);
+          } else if (b.type === "mvhd") {
+            var v = bytes[b.dataStart];
+            if (v === 0 && b.dataStart + 20 <= b.end) {
+              var ts0 = view.getUint32(b.dataStart + 12, false);
+              if (ts0 > 0) moovTimescale = ts0;
+            } else if (v === 1 && b.dataStart + 32 <= b.end) {
+              var ts1 = view.getUint32(b.dataStart + 20, false);
+              if (ts1 > 0) moovTimescale = ts1;
             }
           }
-          pos += size;
+          pos = b.end;
+        }
+      }
+      findMoovTimescale(0, len);
+
+      // Pass 2: patch mvhd, tkhd, mdhd, mehd, elst (active edit), and single-entry sidx
+      function patchBoxes(start, end) {
+        var pos = start;
+        while (pos < end) {
+          var b = readBoxHeader(pos, end);
+          if (!b) break;
+          var ds = b.dataStart;
+          if (b.type === "moov" || b.type === "trak" || b.type === "mdia" || b.type === "mvex" || b.type === "minf" || b.type === "edts") {
+            patchBoxes(ds, b.end);
+          } else if (b.type === "mvhd") {
+            var ver = bytes[ds];
+            if (ver === 0 && ds + 20 <= b.end) {
+              var ts = view.getUint32(ds + 12, false);
+              if (ts > 0) view.setUint32(ds + 16, Math.round(durationSec * ts), false);
+            } else if (ver === 1 && ds + 32 <= b.end) {
+              var ts1 = view.getUint32(ds + 20, false);
+              if (ts1 > 0) writeU64(ds + 24, durationSec * ts1);
+            }
+          } else if (b.type === "tkhd") {
+            var tver = bytes[ds];
+            if (tver === 0 && ds + 24 <= b.end) {
+              view.setUint32(ds + 20, Math.round(durationSec * moovTimescale), false);
+            } else if (tver === 1 && ds + 36 <= b.end) {
+              writeU64(ds + 28, durationSec * moovTimescale);
+            }
+          } else if (b.type === "mdhd") {
+            var mver = bytes[ds];
+            if (mver === 0 && ds + 20 <= b.end) {
+              var mts = view.getUint32(ds + 12, false);
+              if (mts > 0) view.setUint32(ds + 16, Math.round(durationSec * mts), false);
+            } else if (mver === 1 && ds + 32 <= b.end) {
+              var mts1 = view.getUint32(ds + 20, false);
+              if (mts1 > 0) writeU64(ds + 24, durationSec * mts1);
+            }
+          } else if (b.type === "mehd") {
+            var ever = bytes[ds];
+            if (ever === 0 && ds + 8 <= b.end) {
+              view.setUint32(ds + 4, Math.round(durationSec * moovTimescale), false);
+            } else if (ever === 1 && ds + 12 <= b.end) {
+              writeU64(ds + 4, durationSec * moovTimescale);
+            }
+          } else if (b.type === "elst") {
+            var lver = bytes[ds];
+            if (ds + 8 <= b.end) {
+              var ec = view.getUint32(ds + 4, false);
+              var entrySize = lver === 1 ? 20 : 12;
+              var totalTarget = Math.round(durationSec * moovTimescale);
+              var emptySum = 0, lastActiveOff = -1;
+              for (var ei = 0; ei < ec; ei++) {
+                var eoff = ds + 8 + ei * entrySize;
+                if (eoff + entrySize > b.end) break;
+                var segDur = lver === 1 ? readU64(eoff) : view.getUint32(eoff, false);
+                var mTime = lver === 1 ? (view.getInt32(eoff + 8, false) * 4294967296 + view.getUint32(eoff + 12, false)) : view.getInt32(eoff + 4, false);
+                if (mTime === -1) emptySum += segDur;
+                else lastActiveOff = eoff;
+              }
+              if (lastActiveOff >= 0 && totalTarget > emptySum) {
+                var activeDur = totalTarget - emptySum;
+                if (lver === 1) writeU64(lastActiveOff, activeDur);
+                else view.setUint32(lastActiveOff, activeDur, false);
+              }
+            }
+          } else if (b.type === "sidx") {
+            var sver = bytes[ds];
+            var base = ds + 12 + (sver === 1 ? 16 : 8); // after version/flags(4)+ref_id(4)+ts(4)+earliest/offset(8 or 16)
+            if (base + 4 <= b.end) {
+              var sts = view.getUint32(ds + 8, false);
+              var refCount = view.getUint16(base + 2, false);
+              if (sts > 0 && refCount === 1 && base + 12 <= b.end) {
+                view.setUint32(base + 8, Math.round(durationSec * sts), false);
+              }
+            }
+          }
+          pos = b.end;
         }
       }
       patchBoxes(0, len);
+      return buf;
+    } catch (e) { return arrayBuffer; }
+  }
+
+  // Lightweight EBML Duration patch for WebM exports (only overwrites an existing Duration float element)
+  function fixWebMDuration(arrayBuffer, durationSec) {
+    try {
+      if (!arrayBuffer || arrayBuffer.byteLength < 64 || !durationSec || durationSec <= 0) return arrayBuffer;
+      var buf = arrayBuffer.slice(0);
+      var bytes = new Uint8Array(buf);
+      var view = new DataView(buf);
+      var limit = Math.min(bytes.length - 12, 65536);
+      var tcScale = 1000000; // default 1 ms per tick -> Duration in ms
+      for (var i = 0; i < limit; i++) {
+        // TimecodeScale ID: 2A D7 B1, followed by size byte 81..88
+        if (bytes[i] === 0x2A && bytes[i+1] === 0xD7 && bytes[i+2] === 0xB1) {
+          var sLen = bytes[i+3] & 0x7F;
+          if (sLen >= 1 && sLen <= 4 && i + 4 + sLen <= bytes.length) {
+            var val = 0;
+            for (var k = 0; k < sLen; k++) val = val * 256 + bytes[i + 4 + k];
+            if (val > 0) tcScale = val;
+          }
+        }
+        // Duration ID: 44 89, size byte 84 (float32) or 88 (float64)
+        if (bytes[i] === 0x44 && bytes[i+1] === 0x89) {
+          var dDur = (durationSec * 1e9) / tcScale;
+          if (bytes[i+2] === 0x88 && i + 11 <= bytes.length) {
+            view.setFloat64(i + 3, dDur, false);
+            break;
+          } else if (bytes[i+2] === 0x84 && i + 7 <= bytes.length) {
+            view.setFloat32(i + 3, dDur, false);
+            break;
+          }
+        }
+      }
       return buf;
     } catch (e) { return arrayBuffer; }
   }
@@ -1381,38 +1498,38 @@
         },
         {
           title: "Замедление", tag: "SLOW", color: "#38bdf8", dur: 4.5,
-          shortLabel: "МЕДЛЕННАЯ ПОДАЧА", shortSub: "Фреза не режет — трёт дерево", labelY: 215, pinToY: 540,
-          cam: { x: 360, y: 660, zoom: 2.0, zoomEnd: 2.35, yaw: 0, pitch: 0 },
+          shortLabel: "МЕДЛЕННАЯ ПОДАЧА", shortSub: "Фреза не режет — трёт дерево", labelY: 175, pinToY: 510,
+          cam: { x: 360, y: 610, zoom: 1.75, zoomEnd: 1.92, yaw: 0, pitch: 0 },
           mode: "slow", sub: "",
           beatSfx: { every: 2, id: "tick" },
           sfx: [{ t: 0.05, id: "cam_zoom" }]
         },
         {
           title: "Трение и нагрев", tag: "HEAT", color: "#f97316", dur: 5.0,
-          timeLabel: "~10 СЕК", shortLabel: "ТРЕНИЕ И ЖАР", shortSub: "Кромка раскаляется докрасна", labelY: 225, pinToY: 575,
-          cam: { x: 360, y: 710, zoom: 2.4, zoomEnd: 2.55, yaw: 0, pitch: 0 },
+          timeLabel: "~10 СЕК", shortLabel: "ТРЕНИЕ И ЖАР", shortSub: "Кромка раскаляется докрасна", labelY: 195, pinToY: 580,
+          cam: { x: 360, y: 680, zoom: 2.2, zoomEnd: 2.35, yaw: 0, pitch: 0 },
           mode: "heat", sub: "",
           beatSfx: { every: 2, id: "sizzle" }
         },
         {
           title: "Нагар на кромке", tag: "CHAR", color: "#facc15", dur: 5.0,
-          timeLabel: "~2 МИН", shortLabel: "НАГАР ЛИПНЕТ", shortSub: "Смола и уголь забивают паз", labelY: 225, pinToY: 580,
-          cam: { x: 360, y: 720, zoom: 2.55, zoomEnd: 2.65, yaw: 0, pitch: 0 },
+          timeLabel: "~2 МИН", shortLabel: "НАГАР ЛИПНЕТ", shortSub: "Смола и уголь забивают паз", labelY: 195, pinToY: 574,
+          cam: { x: 360, y: 685, zoom: 2.3, zoomEnd: 2.42, yaw: 0, pitch: 0 },
           mode: "char", sub: "",
           beatSfx: { every: 2, id: "fizz" }
         },
         {
           title: "Забитая канавка", tag: "CLOG", color: "#ef4444", dur: 5.0,
-          timeLabel: "~5 МИН", shortLabel: "КАНАВКА ЗАБИТА", shortSub: "Стружке некуда выходить", labelY: 225, pinToY: 565,
-          cam: { x: 360, y: 715, zoom: 2.65, zoomEnd: 2.75, yaw: 0, pitch: 0 },
+          timeLabel: "~5 МИН", shortLabel: "КАНАВКА ЗАБИТА", shortSub: "Стружке некуда выходить", labelY: 195, pinToY: 580,
+          cam: { x: 360, y: 685, zoom: 2.35, zoomEnd: 2.48, yaw: 0, pitch: 0 },
           mode: "clog", shakeWindow: { from: 2.8, to: 4.0, amp: 5.0 }, sub: "",
           beatSfx: { every: 2, id: "wood_tap" },
           sfx: [{ t: 2.8, id: "creak" }]
         },
         {
           title: "Излом!", tag: "SNAP", color: "#ef4444", dur: 5.4,
-          timeLabel: "~6 МИН", shortLabel: "ИЗЛОМ!", shortSub: "Твёрдый сплав не гнётся", labelColor: "#ef4444", labelY: 225, pinToY: 540,
-          cam: { x: 360, y: 700, zoom: 2.5, zoomEnd: 2.2, yaw: 0, pitch: 0 },
+          timeLabel: "~6 МИН", shortLabel: "ИЗЛОМ!", shortSub: "Твёрдый сплав не гнётся", labelColor: "#ef4444", labelY: 195, pinToY: 542,
+          cam: { x: 360, y: 675, zoom: 2.2, zoomEnd: 1.95, yaw: 0, pitch: 0 },
           mode: "snap", shakeWindow: { from: 1.05, to: 2.25, amp: 11.0 }, sub: "",
           sfx: [{ t: 1.05, id: "metal_clang" }, { t: 1.1, id: "crack" }, { t: 1.25, id: "sub_drop" }, { t: 2.8, id: "retro_fail" }]
         },
@@ -1477,12 +1594,14 @@
         // Milled slot
         sdk.fillRR(ctx, cx - 180, woodY, 206, 62, 0, "#140b05");
 
-        // BEAT-SYNCED PIXEL CHAR SPREAD (each beat adds new pixel blocks of char like rust eating metal!)
+        // TRUE BEAT-SYNCED PIXEL CHAR SPREAD (steps strictly on each beat, independent of frame jitter!)
+        var beatSec = Math.max(0.18, (st.beatStepSec || 0.227) * 2);
+        var relBeat = Math.max(0, Math.floor(lt / beatSec));
         var charBlocks = 0;
-        if (mode === "heat") charBlocks = Math.min(8, Math.floor(lt * 1.6));
-        else if (mode === "char") charBlocks = Math.min(22, 8 + Math.floor(lt * 3.0));
+        if (mode === "heat") charBlocks = Math.min(8, relBeat);
+        else if (mode === "char") charBlocks = Math.min(22, 8 + relBeat * 2);
         else if (mode === "clog" || mode === "snap") charBlocks = 22;
-        else if (mode === "rewind") charBlocks = Math.max(0, Math.floor(22 * (1 - sdk.prog(lt, 0, 2.5))));
+        else if (mode === "rewind") charBlocks = Math.max(0, 22 - relBeat * 4);
 
         for (var cb = 0; cb < charBlocks; cb++) {
           var row = Math.floor(cb / 6);
@@ -1492,9 +1611,9 @@
           ctx.fillStyle = (cb % 3 === 0) ? "#0c0604" : ((cb % 3 === 1) ? "#291208" : "#9a3412");
           ctx.fillRect(bxC - 7, byC, 14, 14);
         }
-        // Glowing ember border pulsing ON THE BEAT!
+        // Glowing ember border pulsing ON THE BEAT & eighth-note flicker (stepPulse)
         if (mode === "heat" || mode === "char" || mode === "clog") {
-          ctx.fillStyle = "rgba(249,115,22," + (0.35 + bp * 0.55) + ")";
+          ctx.fillStyle = "rgba(249,115,22," + (0.30 + bp * 0.45 + sp * 0.2) + ")";
           ctx.fillRect(cx - 34, woodY + 2, 68, 10);
         }
         sdk.strokeRR(ctx, 20, woodY, 680, 260, 0, "#060911", 5);
@@ -1598,7 +1717,7 @@
         {
           title: "Биение: одна кромка бьёт за двоих",
           tag: "ПРИЧИНА 2", speedBadge: "▶ SLOW 30X", color: "#ef4444", dur: 10,
-          cam: { x: 360, y: 675, zoom: 2.15, zoomEnd: 2.3 }, cutawayFrom: 1, cutawayTo: 1, mode: "wobble", shake: 3.5,
+          cam: { x: 360, y: 675, zoom: 2.15, zoomEnd: 2.3 }, cutawayFrom: 1, cutawayTo: 1, mode: "wobble", shakeWindow: { from: 4.15, to: 5.55, amp: 5.5 },
           sub: "Замедлим в 30 раз: из-за биения одна режущая кромка цепляет воздух, а вторая принимает двойной удар по волокнам. Твёрдый сплав хрупкий и мгновенно скалывается.",
           sfx: [{ t: 0.15, id: "sub_drop" }, { t: 1.8, id: "warning" }, { t: 4.2, id: "metal_clang" }, { t: 6.5, id: "retro_fail" }]
         },
@@ -1612,7 +1731,7 @@
         {
           title: "Забитые канавки и слом",
           tag: "ПРИЧИНА 4", speedBadge: "✕ ИЗЛОМ", color: "#ef4444", dur: 9,
-          cam: { x: 360, y: 720, zoom: 2.25, zoomEnd: 2.4 }, cutawayFrom: 1, cutawayTo: 1, mode: "break",
+          cam: { x: 360, y: 720, zoom: 2.25, zoomEnd: 2.4 }, cutawayFrom: 1, cutawayTo: 1, mode: "break", shakeWindow: { from: 4.55, to: 5.45, amp: 9.0 },
           sub: "Обратная крайность — слишком глубокий шаг по Z. Стружка не успевает вылететь из канавок, боковое усилие резко скачет, и хвостовик ломается прямо в пазу.",
           sfx: [{ t: 0.15, id: "cam_zoom" }, { t: 2.5, id: "spindle_load" }, { t: 4.6, id: "crack" }, { t: 4.9, id: "sub_drop" }]
         },
@@ -2058,10 +2177,29 @@
             var chop = Math.abs(Math.sin(lt * 2.2)) * 28;
             sdk.card(ctx, 28, 36, 596, 434, "rgba(251,191,36,0.48)");
             sdk.badge(ctx, 326, 72, "ВЕРТИКАЛЬНЫЕ ВОЛОКНА 90°", "#fbbf24", "#0b1121", 13.5);
-            sdk.isoBlock(ctx, 130, 278, 320, 90, 96, "#c2854c", "#8c572b", "#6e411d", "#facc15");
-            for (var i = 0; i < 9; i++) sdk.fillRR(ctx, 146 + i * 32, 288, 12, 76, 4, i % 2 === 0 ? "#e3c095" : "#a66936");
+            var bx = 130, by = 286, bw = 320, bd = 96, bh = 88;
+            var dx = bd * 0.85, dy = bd * 0.42;
+            sdk.isoBlock(ctx, bx, by, bw, bd, bh, "#c2854c", "#8c572b", "#6e411d", "#facc15");
+            // End-grain checkerboard pores on TOP isometric surface (facing 90° upward toward blade)
+            for (var r = 0; r < 3; r++) {
+              for (var c = 0; c < 8; c++) {
+                var u0 = c / 8, u1 = (c + 0.86) / 8;
+                var v0 = r / 3 + 0.06, v1 = (r + 0.78) / 3;
+                var p0x = bx + u0 * bw + v0 * dx, p0y = by - v0 * dy;
+                var p1x = bx + u1 * bw + v0 * dx, p1y = by - v0 * dy;
+                var p2x = bx + u1 * bw + v1 * dx, p2y = by - v1 * dy;
+                var p3x = bx + u0 * bw + v1 * dx, p3y = by - v1 * dy;
+                ctx.beginPath(); ctx.moveTo(p0x, p0y); ctx.lineTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.lineTo(p3x, p3y); ctx.closePath();
+                ctx.fillStyle = (r + c) % 2 === 0 ? "#e3c095" : "#9c6230"; ctx.fill();
+              }
+            }
+            // Subtle vertical fiber walls on the front face showing fibers standing upright
+            for (var fi = 0; fi < 16; fi++) {
+              ctx.fillStyle = fi % 2 === 0 ? "rgba(74,39,14,0.38)" : "rgba(255,255,255,0.06)";
+              ctx.fillRect(bx + 10 + fi * 19, by + 4, 3, bh - 8);
+            }
             ctx.save();
-            ctx.beginPath(); ctx.moveTo(276, 124 + chop); ctx.lineTo(312, 124 + chop); ctx.lineTo(294, 248 + chop); ctx.closePath();
+            ctx.beginPath(); ctx.moveTo(312, 114 + chop); ctx.lineTo(348, 114 + chop); ctx.lineTo(330, 238 + chop); ctx.closePath();
             ctx.fillStyle = "#e2e8f0"; ctx.fill(); ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2.5; ctx.stroke();
             ctx.restore();
             sdk.check(ctx, 560, 128, 24, "#22c55e");
@@ -2097,21 +2235,51 @@
   function saveStoredCartridges() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customCarts.map(function(c) { return { id: c.id, code: c._rawCode }; })));
-    } catch (e) {}
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: "Не удалось сохранить в память браузера: " + (e && e.message ? e.message : "лимит памяти") };
+    }
+  }
+
+  function stripStringsAndComments(src) {
+    var out = "", i = 0, n = src.length;
+    while (i < n) {
+      var c = src[i], nxt = i + 1 < n ? src[i + 1] : "";
+      if (c === "/" && nxt === "/") {
+        while (i < n && src[i] !== "\n") i++;
+        out += " ";
+      } else if (c === "/" && nxt === "*") {
+        i += 2;
+        while (i + 1 < n && !(src[i] === "*" && src[i + 1] === "/")) i++;
+        i += 2;
+        out += " ";
+      } else if (c === "'" || c === '"' || c === "`") {
+        var q = c; i++;
+        while (i < n) {
+          if (src[i] === "\\") { i += 2; continue; }
+          if (src[i] === q) { i++; break; }
+          i++;
+        }
+        out += " '' ";
+      } else {
+        out += c; i++;
+      }
+    }
+    return out;
   }
 
   function compileCartridge(code) {
     if (typeof code !== "string" || !code.trim()) return { ok: false, error: "Пустой код." };
     if (code.length > 180000) return { ok: false, error: "Лимит 180 КБ." };
-    var forbidden = /\b(fetch|XMLHttpRequest|WebSocket|eval|Function|document|window|localStorage|sessionStorage|indexedDB|importScripts|navigator|location|cookie|__proto__|constructor)\b/;
-    var m = code.match(forbidden);
+    var stripped = stripStringsAndComments(code);
+    var forbidden = /\b(fetch|XMLHttpRequest|WebSocket|eval|Function|document|window|localStorage|sessionStorage|indexedDB|importScripts|navigator|location|cookie|__proto__|constructor|setTimeout|setInterval|requestAnimationFrame|Worker|SharedWorker|Reflect|Proxy|alert|confirm|prompt|caches|opener)\b/;
+    var m = stripped.match(forbidden);
     if (m) return { ok: false, error: "Запрещённый идентификатор: " + m[1] };
     try {
-      var fn = new Function(
-        "window","document","localStorage","sessionStorage","fetch","XMLHttpRequest","WebSocket","Function","globalThis","self","navigator","location",
-        '"use strict";\n' + code
-      );
-      var obj = fn(undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined);
+      var blocked = ["window","document","localStorage","sessionStorage","fetch","XMLHttpRequest","WebSocket","Function","globalThis","self","navigator","location","setTimeout","setInterval","Worker","SharedWorker","Reflect","Proxy","URL","alert","confirm","prompt","caches","history","parent","top","opener","frames"];
+      var args = blocked.concat(['"use strict";\n' + code]);
+      var fn = Function.apply(null, args);
+      var obj = fn.apply(null, blocked.map(function() { return undefined; }));
       if (!obj || typeof obj !== "object" || !Array.isArray(obj.scenes) || obj.scenes.length === 0) {
         return { ok: false, error: "Нужен объект с массивом scenes." };
       }
@@ -2173,16 +2341,18 @@
 
   function getTotalDur() {
     var sum = 0, scenes = state.cart.scenes;
-    for (var i = 0; i < scenes.length; i++) sum += scenes[i].dur * state.tempo;
+    var tp = Math.max(0.5, state.tempo || 1.0);
+    for (var i = 0; i < scenes.length; i++) sum += scenes[i].dur / tp;
     return Math.max(1, sum);
   }
 
   function getSceneAt(t) {
     var acc = 0, scenes = state.cart.scenes;
+    var tp = Math.max(0.5, state.tempo || 1.0);
     for (var i = 0; i < scenes.length; i++) {
-      var d = scenes[i].dur * state.tempo;
+      var d = scenes[i].dur / tp;
       if (t < acc + d || i === scenes.length - 1) {
-        var lt = Math.max(0, Math.min(d, t - acc)) / state.tempo;
+        var lt = Math.max(0, Math.min(d, t - acc)) * tp;
         return { index: i, scene: scenes[i], prev: i > 0 ? scenes[i - 1] : null, lt: lt, dur: scenes[i].dur };
       }
       acc += d;
@@ -2204,7 +2374,7 @@
     return chunks;
   }
 
-  function computeCamera(info, t, sdk) {
+  function computeCamera(info, t, sdk, focalYOverride) {
     var sc = info.scene;
     var def = { x: 360, y: 560, zoom: 1.0, zoomEnd: 1.0, yaw: 0, yawEnd: 0, pitch: 18, pitchEnd: 18 };
     var target = sc.cam || def;
@@ -2238,9 +2408,6 @@
       var swDecay = 1 - (info.lt - sc.shakeWindow.from) / swDur;
       shakeAmp = (sc.shakeWindow.amp || 6) * swDecay * swDecay;
     }
-    if (sc.mode === "break" && info.lt >= 4.55 && info.lt <= 5.45) {
-      shakeAmp = 9 * (1 - (info.lt - 4.55) / 0.9);
-    }
     var sx = shakeAmp ? Math.sin(t * 58) * shakeAmp : 0;
     var sy = shakeAmp ? Math.cos(t * 47) * shakeAmp * 0.8 : 0;
 
@@ -2248,7 +2415,7 @@
     var cTo = sc.cutawayTo != null ? sc.cutawayTo : cFrom;
     var cutaway = sdk.lerp(cFrom, cTo, sdk.easeInOut(sdk.prog(info.lt, 0.8, 3.0)));
 
-    return { x: x + sx, y: y + sy, zoom: sdk.clamp(zoom, 0.55, 3.5), yaw: yaw, pitch: pitch, cutaway: cutaway, focalY: 520 };
+    return { x: x + sx, y: y + sy, zoom: sdk.clamp(zoom, 0.55, 3.5), yaw: yaw, pitch: pitch, cutaway: cutaway, focalY: focalYOverride || 520 };
   }
 
   function drawBgAndGrid(targetCtx, theme, parallaxX, parallaxY, parallaxZ) {
@@ -2346,15 +2513,19 @@
     var sc = info.scene;
     var totalDur = getTotalDur();
 
+    var showSubs = (state.subMode === "on") || (state.subMode === "auto" && !state.cart.noSubtitles);
+
     if (state.cart.cameraMode && typeof state.cart.drawWorld === "function") {
-      var cam = computeCamera(info, t, sdk);
+      var camFocalY = showSubs ? 520 : 590;
+      var cam = computeCamera(info, t, sdk, camFocalY);
       worldCtx.clearRect(0, 0, 720, 1280);
-      drawBgAndGrid(worldCtx, theme, cam.x - 360, cam.y - 520, cam.zoom);
+      drawBgAndGrid(worldCtx, theme, cam.x - 360, cam.y - camFocalY, cam.zoom);
 
       worldCtx.save();
       worldCtx.translate(360, cam.focalY);
       worldCtx.scale(cam.zoom, cam.zoom);
       worldCtx.translate(-cam.x, -cam.y);
+      var drawErr = null;
       try {
         var beat = getBeatInfo(t);
         state.cart.drawWorld(worldCtx, {
@@ -2363,13 +2534,16 @@
           cutaway: cam.cutaway, zoom: cam.zoom,
           yaw: cam.yaw, pitch: cam.pitch,
           stepIdx: beat.stepIdx, beatIdx: beat.beatIdx,
-          beatPulse: beat.beatPulse, stepPulse: beat.stepPulse
+          beatPulse: beat.beatPulse, stepPulse: beat.stepPulse,
+          beatStepSec: beat.stepSec
         }, sdk);
+        worldCtx.restore();
       } catch (err) {
-        worldCtx.setTransform(1, 0, 0, 1, 0, 0);
-        sdk.text(worldCtx, "Ошибка: " + String(err.message || err), 360, 500, 18, "#fca5a5", 800, "center", 640);
+        drawErr = err;
+        worldCanvas.width = 720; // hard-reset transform, clip stack, alpha, dash & shadow!
+        drawBgAndGrid(worldCtx, theme, 0, 0, 1);
+        sdk.text(worldCtx, "Ошибка: " + String(err.message || err), 360, 540, 18, "#fca5a5", 800, "center", 640);
       }
-      worldCtx.restore();
 
       if (theme.pixelScale < 1) {
         var pw = Math.max(96, Math.round(720 * theme.pixelScale));
@@ -2401,28 +2575,27 @@
 
       renderScreenCallouts(ctx, calloutQueue, cam, info.lt, theme, sdk);
 
-      var showSubs = (state.subMode === "on") || (state.subMode === "auto" && !state.cart.noSubtitles);
-
       if (state.cart.pixelUnseen) {
-        // PIXELUNSEEN VIRAL HUD: top-left time counter + punchy outlined short label + optional pointer line!
+        var puFg = theme.isLight ? "#0f172a" : "#ffffff";
+        var puSub = theme.isLight ? "#334155" : "#cbd5e1";
         if (sc.timeLabel) {
           sdk.timeHud(ctx, sc.timeLabel, t / totalDur, sc.color || "#facc15");
         }
         if (sc.heroTitle) {
           var hLines = String(sc.heroTitle).split("\n");
           for (var hl = 0; hl < hLines.length; hl++) {
-            sdk.pixelText(ctx, hLines[hl], 360, 148 + hl * 58, 52, "#ffffff", 11);
+            sdk.pixelText(ctx, hLines[hl], 360, 148 + hl * 58, 52, puFg, 11);
           }
           if (sc.heroSub) {
-            sdk.pixelText(ctx, sc.heroSub, 360, 148 + hLines.length * 58 + 10, 30, "#facc15", 8);
+            sdk.pixelText(ctx, sc.heroSub, 360, 148 + hLines.length * 58 + 10, 30, theme.isLight ? "#b45309" : "#facc15", 8);
           }
         } else if (sc.shortLabel) {
           var popP = sdk.easeOutBack(sdk.prog(info.lt, 0.05, 0.35));
-          var lblY = (sc.labelY || 230) - (1 - popP) * 16;
-          if (sc.pinToY) sdk.pinLine(ctx, sc.pinX || 360, lblY + (sc.shortSub ? 52 : 24), sc.pinToY);
-          sdk.pixelText(ctx, sc.shortLabel, 360, lblY, 36, sc.labelColor || "#ffffff", 9);
+          var lblY = (sc.labelY || 225) - (1 - popP) * 16;
+          if (sc.pinToY) sdk.pinLine(ctx, sc.pinX || 360, lblY + (sc.shortSub ? 54 : 24), sc.pinToY);
+          sdk.pixelText(ctx, sc.shortLabel, 360, lblY, 36, sc.labelColor || puFg, 9);
           if (sc.shortSub) {
-            sdk.pixelText(ctx, sc.shortSub, 360, lblY + 36, 21, "#cbd5e1", 6);
+            sdk.pixelText(ctx, sc.shortSub, 360, lblY + 36, 21, puSub, 6);
           }
         }
       } else {
@@ -2459,6 +2632,10 @@
 
         sdk.fillRR(ctx, 34, 1032, 652, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.24)");
         sdk.fillRR(ctx, 34, 1032, Math.max(8, 652 * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
+      } else {
+        // Minimal bottom timeline bar when subtitles are hidden so frame feels finished
+        sdk.fillRR(ctx, 34, 1218, 652, 8, theme.id === "pixel8bit" ? 0 : 4, "rgba(148,163,184,0.22)");
+        sdk.fillRR(ctx, 34, 1218, Math.max(8, 652 * Math.min(1, t / totalDur)), 8, theme.id === "pixel8bit" ? 0 : 4, sc.color || "#facc15");
       }
 
     } else {
@@ -2471,13 +2648,17 @@
       ctx.fillText(sc.title, 360, 162, 652);
       ctx.restore();
 
-      sdk.fillRR(ctx, STAGE_X, STAGE_Y, STAGE_W, STAGE_H, theme.stageRadius, theme.stageBg);
+      var stageY = showSubs ? STAGE_Y : 320;
+      sdk.fillRR(ctx, STAGE_X, stageY, STAGE_W, STAGE_H, theme.stageRadius, theme.stageBg);
       offCtx.clearRect(0, 0, STAGE_W, STAGE_H);
       try { sc.draw(offCtx, info.lt, info.dur, sdk); }
-      catch (err) { sdk.text(offCtx, "Ошибка сцены #" + (info.index + 1), STAGE_W/2, STAGE_H/2, 18, "#fca5a5", 800); }
+      catch (err) {
+        offStage.width = STAGE_W;
+        sdk.text(offCtx, "Ошибка сцены #" + (info.index + 1), STAGE_W/2, STAGE_H/2, 18, "#fca5a5", 800);
+      }
 
       ctx.save();
-      sdk.rr(ctx, STAGE_X, STAGE_Y, STAGE_W, STAGE_H, theme.stageRadius); ctx.clip();
+      sdk.rr(ctx, STAGE_X, stageY, STAGE_W, STAGE_H, theme.stageRadius); ctx.clip();
       if (theme.pixelScale < 1) {
         var cpw = Math.max(64, Math.round(STAGE_W * theme.pixelScale));
         var cph = Math.max(64, Math.round(STAGE_H * theme.pixelScale));
@@ -2485,27 +2666,31 @@
         pixCtx.imageSmoothingEnabled = false; pixCtx.clearRect(0, 0, cpw, cph);
         pixCtx.drawImage(offStage, 0, 0, cpw, cph);
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(pixCanvas, 0, 0, cpw, cph, STAGE_X, STAGE_Y, STAGE_W, STAGE_H);
+        ctx.drawImage(pixCanvas, 0, 0, cpw, cph, STAGE_X, stageY, STAGE_W, STAGE_H);
         ctx.imageSmoothingEnabled = true;
-      } else { ctx.drawImage(offStage, STAGE_X, STAGE_Y); }
+      } else { ctx.drawImage(offStage, STAGE_X, stageY); }
       ctx.restore();
-      sdk.strokeRR(ctx, STAGE_X, STAGE_Y, STAGE_W, STAGE_H, theme.stageRadius, theme.stageBorder, theme.id === "pixel8bit" ? 4 : 2.5);
+      sdk.strokeRR(ctx, STAGE_X, stageY, STAGE_W, STAGE_H, theme.stageRadius, theme.stageBorder, theme.id === "pixel8bit" ? 4 : 2.5);
 
-      var subY2 = 816, subH2 = 192;
-      sdk.fillRR(ctx, STAGE_X, subY2, STAGE_W, subH2, theme.stageRadius, theme.subBoxBg);
-      sdk.strokeRR(ctx, STAGE_X, subY2, STAGE_W, subH2, theme.stageRadius, theme.subBoxBorder, theme.id === "pixel8bit" ? 4 : 2);
-      var chunks2 = splitSubChunks(sc.sub, 86);
-      var activeSub2 = chunks2[Math.min(chunks2.length - 1, Math.floor((info.lt / Math.max(0.1, info.dur)) * chunks2.length))] || "";
-      ctx.save();
-      ctx.font = "700 24px " + theme.font;
-      var lines2 = sdk.wrapLines(ctx, activeSub2, STAGE_W - 48), lh2 = 34;
-      var startY2 = subY2 + subH2 / 2 - ((lines2.length - 1) * lh2) / 2;
-      ctx.fillStyle = theme.subTextColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      for (var li2 = 0; li2 < lines2.length; li2++) ctx.fillText(lines2[li2], 360, startY2 + li2 * lh2, STAGE_W - 44);
-      ctx.restore();
-
-      sdk.fillRR(ctx, STAGE_X, 1028, STAGE_W, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.22)");
-      sdk.fillRR(ctx, STAGE_X, 1028, Math.max(8, STAGE_W * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
+      if (showSubs && sc.sub) {
+        var subY2 = 816, subH2 = 192;
+        sdk.fillRR(ctx, STAGE_X, subY2, STAGE_W, subH2, theme.stageRadius, theme.subBoxBg);
+        sdk.strokeRR(ctx, STAGE_X, subY2, STAGE_W, subH2, theme.stageRadius, theme.subBoxBorder, theme.id === "pixel8bit" ? 4 : 2);
+        var chunks2 = splitSubChunks(sc.sub, 86);
+        var activeSub2 = chunks2[Math.min(chunks2.length - 1, Math.floor((info.lt / Math.max(0.1, info.dur)) * chunks2.length))] || "";
+        ctx.save();
+        ctx.font = "700 24px " + theme.font;
+        var lines2 = sdk.wrapLines(ctx, activeSub2, STAGE_W - 48), lh2 = 34;
+        var startY2 = subY2 + subH2 / 2 - ((lines2.length - 1) * lh2) / 2;
+        ctx.fillStyle = theme.subTextColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (var li2 = 0; li2 < lines2.length; li2++) ctx.fillText(lines2[li2], 360, startY2 + li2 * lh2, STAGE_W - 44);
+        ctx.restore();
+        sdk.fillRR(ctx, STAGE_X, 1028, STAGE_W, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.22)");
+        sdk.fillRR(ctx, STAGE_X, 1028, Math.max(8, STAGE_W * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
+      } else {
+        sdk.fillRR(ctx, STAGE_X, 1218, STAGE_W, 8, theme.id === "pixel8bit" ? 0 : 4, "rgba(148,163,184,0.22)");
+        sdk.fillRR(ctx, STAGE_X, 1218, Math.max(8, STAGE_W * Math.min(1, t / totalDur)), 8, theme.id === "pixel8bit" ? 0 : 4, sc.color);
+      }
     }
   }
 
@@ -2585,50 +2770,84 @@
     if (state.exporting) return;
     if (!canvas.captureStream || typeof MediaRecorder === "undefined") { setExportStatus("MediaRecorder не поддерживается", true); return; }
     ensureAudio(); stopPlayback();
-    state.curTime = 0; state.firedSfx = {}; recChunks = []; recAborted = false; recStartMs = performance.now(); state.exporting = true;
+    state.curTime = 0; state.firedSfx = {}; recChunks = []; recAborted = false; state.exporting = true;
+    drawFrame(0); updateTimeUI();
 
-    var tracks = canvas.captureStream(30).getVideoTracks();
-    if (mediaDest && mediaDest.stream) {
-      var aTracks = mediaDest.stream.getAudioTracks();
-      for (var i = 0; i < aTracks.length; i++) tracks.push(aTracks[i]);
-    }
-    var mixed = new MediaStream(tracks);
-    var candidates = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
-    var mime = "";
-    for (var c = 0; c < candidates.length; c++) {
-      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[c])) { mime = candidates[c]; break; }
-    }
-    try {
-      recorder = mime ? new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 4500000 }) : new MediaRecorder(mixed);
-    } catch (e) { state.exporting = false; setExportStatus("Ошибка: " + e.message, true); return; }
-
-    recorder.ondataavailable = function(ev) { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
-    recorder.onstop = function() {
-      document.getElementById("btnExport").disabled = false;
-      document.getElementById("btnCancelExport").style.display = "none";
-      state.exporting = false;
-      if (recAborted || recChunks.length === 0) { setExportStatus("Отменено", false); return; }
-      var isMp4 = (mime || "").indexOf("mp4") !== -1;
-      var blob = new Blob(recChunks, { type: mime || "video/webm" });
-      var elapsedSec = recStartMs ? Math.max(1, (performance.now() - recStartMs) / 1000) : getTotalDur();
-      var durSec = Math.max(state.curTime, elapsedSec);
-      if (isMp4 && blob.arrayBuffer) {
-        blob.arrayBuffer().then(function(ab) {
-          downloadBlob(new Blob([fixMP4Buffer(ab, durSec)], { type: "video/mp4" }), state.cart.id + ".mp4");
-          setExportStatus("Скачан MP4 (" + Math.round(durSec) + " с)", false, true);
-        }).catch(function() {
-          downloadBlob(blob, state.cart.id + ".mp4"); setExportStatus("Скачан MP4", false, true);
-        });
-      } else {
-        downloadBlob(blob, state.cart.id + (isMp4 ? ".mp4" : ".webm"));
-        setExportStatus("Скачан файл", false, true);
-      }
-    };
     document.getElementById("btnExport").disabled = true;
     document.getElementById("btnCancelExport").style.display = "inline-block";
-    setExportStatus("Запись (" + Math.round(getTotalDur()) + " с)...", false);
-    recorder.start(250);
-    startPlayback();
+    setExportStatus("Подготовка аудио...", false);
+
+    function beginRecording() {
+      if (recAborted) {
+        state.exporting = false;
+        document.getElementById("btnExport").disabled = false;
+        document.getElementById("btnCancelExport").style.display = "none";
+        return;
+      }
+      var tracks = canvas.captureStream(30).getVideoTracks();
+      if (mediaDest && mediaDest.stream) {
+        var aTracks = mediaDest.stream.getAudioTracks();
+        for (var i = 0; i < aTracks.length; i++) tracks.push(aTracks[i]);
+      }
+      var mixed = new MediaStream(tracks);
+      var candidates = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+      var mime = "";
+      for (var c = 0; c < candidates.length; c++) {
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[c])) { mime = candidates[c]; break; }
+      }
+      var shortFmt = mime ? mime.split(";")[0] : "default";
+      try {
+        recorder = mime ? new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 4500000 }) : new MediaRecorder(mixed);
+      } catch (e) {
+        state.exporting = false;
+        document.getElementById("btnExport").disabled = false;
+        document.getElementById("btnCancelExport").style.display = "none";
+        setExportStatus("Ошибка: " + e.message, true);
+        return;
+      }
+      var usedMime = recorder.mimeType || mime || "video/webm";
+      var isMp4 = usedMime.indexOf("mp4") !== -1;
+
+      recorder.ondataavailable = function(ev) { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+      recorder.onstop = function() {
+        document.getElementById("btnExport").disabled = false;
+        document.getElementById("btnCancelExport").style.display = "none";
+        state.exporting = false;
+        if (recAborted || recChunks.length === 0) { setExportStatus("Отменено", false); return; }
+        var blob = new Blob(recChunks, { type: usedMime });
+        var durSec = Math.max(1, state.curTime || getTotalDur());
+        var elapsedSec = recStartMs ? (performance.now() - recStartMs) / 1000 : durSec;
+        var lagNote = Math.abs(elapsedSec - durSec) > 1.8 ? (" · рендер " + elapsedSec.toFixed(1) + "с") : "";
+        var ext = isMp4 ? ".mp4" : ".webm";
+        if (blob.arrayBuffer) {
+          blob.arrayBuffer().then(function(ab) {
+            var fixed = isMp4 ? fixMP4Buffer(ab, durSec) : fixWebMDuration(ab, durSec);
+            downloadBlob(new Blob([fixed], { type: usedMime }), state.cart.id + ext);
+            setExportStatus("Скачан " + (isMp4 ? "MP4" : "WebM") + " (" + durSec.toFixed(1) + " с · " + usedMime + lagNote + ")", false, true);
+          }).catch(function() {
+            downloadBlob(blob, state.cart.id + ext);
+            setExportStatus("Скачан " + ext.toUpperCase() + " (" + usedMime + ")", false, true);
+          });
+        } else {
+          downloadBlob(blob, state.cart.id + ext);
+          setExportStatus("Скачан " + ext.toUpperCase() + " (" + usedMime + ")", false, true);
+        }
+      };
+
+      setExportStatus("Запись " + shortFmt + " (" + Math.round(getTotalDur()) + " с)...", false);
+      recStartMs = performance.now();
+      recorder.start(250);
+      startPlayback();
+    }
+
+    var started = false;
+    function fireOnce() { if (started) return; started = true; requestAnimationFrame(beginRecording); }
+    if (audioCtx && audioCtx.state === "suspended") {
+      var timer = setTimeout(fireOnce, 450);
+      audioCtx.resume().then(function() { clearTimeout(timer); fireOnce(); }).catch(function() { clearTimeout(timer); fireOnce(); });
+    } else {
+      fireOnce();
+    }
   }
 
   function finishExport() { if (recorder && recorder.state !== "inactive") { try { recorder.stop(); } catch (e) {} } }
@@ -2638,7 +2857,10 @@
     var a = document.createElement("a");
     a.href = url; a.download = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
     document.body.appendChild(a); a.click();
-    setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    setTimeout(function() {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 60000);
   }
 
   function setExportStatus(msg, isErr, isOk) {
@@ -2650,17 +2872,57 @@
   // =========================================================================
   // 9. FLIKI SCRIPT & MINIMALIST UI
   // =========================================================================
-  var FLIKI_REPLACEMENTS = [
-    [/\bжестк/gi,"жёстк"],[/\bлегк/gi,"лёгк"],[/\bпоперек\b/gi,"поперёк"],[/\bповедет\b/gi,"поведёт"],
-    [/\bпереживет\b/gi,"переживёт"],[/\bнадежн/gi,"надёжн"],[/\bтепл/gi,"тёпл"],[/\bтемн/gi,"тёмн"],
-    [/\bтверд/gi,"твёрд"],[/\bпо Z\b/g,"по оси зэт"],[/\b18 тысяч\b/g,"восемнадцать тысяч"],
-    [/\bв 30 раз\b/g,"в тридцать раз"],[/\bмм\b/gi,"миллиметров"],[/\bоб\/мин\b/gi,"оборотов в минуту"],[/\s—\s/g,", "]
+  // Unicode-safe Cyrillic word boundaries (JS \b only matches ASCII [A-Za-z0-9_]!)
+  function preserveCase(orig, repl) {
+    if (!orig) return repl;
+    if (orig === orig.toUpperCase() && orig.length > 1) return repl.toUpperCase();
+    var first = orig.charAt(0);
+    if (first === first.toUpperCase() && first !== first.toLowerCase()) {
+      return repl.charAt(0).toUpperCase() + repl.slice(1);
+    }
+    return repl;
+  }
+  var FLIKI_PRE = "(^|[^а-яёА-ЯЁa-zA-Z0-9_])";
+  var FLIKI_POST = "(?=$|[^а-яёА-ЯЁa-zA-Z0-9_])";
+  var FLIKI_RULES = [
+    { re: new RegExp(FLIKI_PRE + "(жестк(?:ий|ая|ое|ие|ого|ому|им|ом|их|ими|ую|ой|о))" + FLIKI_POST, "gi"), fn: function(_, p, w) { return p + preserveCase(w, "жёстк" + w.slice(5)); } },
+    { re: new RegExp(FLIKI_PRE + "(легк(?:ий|ая|ое|ие|ого|ому|им|ом|их|ими|ую|ой))" + FLIKI_POST, "gi"), fn: function(_, p, w) { return p + preserveCase(w, "лёгк" + w.slice(4)); } },
+    { re: new RegExp(FLIKI_PRE + "(поперек)" + FLIKI_POST, "gi"), to: "поперёк" },
+    { re: new RegExp(FLIKI_PRE + "(поведет)" + FLIKI_POST, "gi"), to: "поведёт" },
+    { re: new RegExp(FLIKI_PRE + "(переживет)" + FLIKI_POST, "gi"), to: "переживёт" },
+    { re: new RegExp(FLIKI_PRE + "(надежн)", "gi"), to: "надёжн" },
+    { re: new RegExp(FLIKI_PRE + "(тепл(?:ый|ая|ое|ые|ого|ому|ым|ом|ых|ыми|ую|ой))" + FLIKI_POST, "gi"), fn: function(_, p, w) { return p + preserveCase(w, "тёпл" + w.slice(4)); } },
+    { re: new RegExp(FLIKI_PRE + "(темн(?:ый|ая|ое|ые|ого|ому|ым|ом|ых|ыми|ую|ой))" + FLIKI_POST, "gi"), fn: function(_, p, w) { return p + preserveCase(w, "тёмн" + w.slice(4)); } },
+    { re: new RegExp(FLIKI_PRE + "(тверд(?:ый|ая|ое|ые|ого|ому|ым|ом|ых|ыми|ую|ой))" + FLIKI_POST, "gi"), fn: function(_, p, w) { return p + preserveCase(w, "твёрд" + w.slice(4)); } },
+    { re: new RegExp(FLIKI_PRE + "(по\\s+Z)" + FLIKI_POST, "g"), to: "по оси зэт" },
+    { re: new RegExp(FLIKI_PRE + "(по\\s+X)" + FLIKI_POST, "g"), to: "по оси икс" },
+    { re: new RegExp(FLIKI_PRE + "(по\\s+Y)" + FLIKI_POST, "g"), to: "по оси игрек" },
+    { re: new RegExp(FLIKI_PRE + "(G-код)", "gi"), fn: function(_, p) { return p + "джи-код"; } },
+    { re: new RegExp(FLIKI_PRE + "(18\\s+тысяч)" + FLIKI_POST, "g"), to: "восемнадцать тысяч" },
+    { re: new RegExp(FLIKI_PRE + "(в\\s+30\\s+раз)" + FLIKI_POST, "g"), to: "в тридцать раз" },
+    { re: new RegExp("([0-9])\\s*мм" + FLIKI_POST, "gi"), fn: function(_, d) { return d + " миллиметров"; } },
+    { re: new RegExp(FLIKI_PRE + "(мм)" + FLIKI_POST, "gi"), to: "миллиметров" },
+    { re: new RegExp(FLIKI_PRE + "(об\\/мин)" + FLIKI_POST, "gi"), to: "оборотов в минуту" },
+    { re: new RegExp(FLIKI_PRE + "(уд\\/мин)" + FLIKI_POST, "gi"), to: "ударов в минуту" },
+    { re: new RegExp(FLIKI_PRE + "(Н[·.\\s]*м)" + FLIKI_POST, "g"), to: "ньютон-метров" },
+    { re: new RegExp(FLIKI_PRE + "(А[·.\\s]*ч)" + FLIKI_POST, "g"), to: "ампер-часов" },
+    { re: new RegExp("([0-9])\\s*В" + FLIKI_POST, "g"), fn: function(_, d) { return d + " вольт"; } },
+    { re: new RegExp("([0-9])\\s*кг" + FLIKI_POST, "gi"), fn: function(_, d) { return d + " килограммов"; } },
+    { re: new RegExp(FLIKI_PRE + "(3\\/4\\s*(?:\\x22|дюйм[а-яё]*)?)" + FLIKI_POST, "gi"), fn: function(_, p) { return p + "три четверти дюйма"; } },
+    { re: /°\s*C/gi, fn: function() { return " градусов"; } },
+    { re: /\s—\s/g, fn: function() { return ", "; } }
   ];
 
   function buildScriptText(flikiMode) {
-    var txt = state.cart.scenes.map(function(s) { return s.sub; }).join("\n\n");
+    var txt = state.cart.scenes.map(function(s) { return s.sub; }).filter(Boolean).join("\n\n");
     if (flikiMode) {
-      for (var i = 0; i < FLIKI_REPLACEMENTS.length; i++) txt = txt.replace(FLIKI_REPLACEMENTS[i][0], FLIKI_REPLACEMENTS[i][1]);
+      for (var i = 0; i < FLIKI_RULES.length; i++) {
+        var rule = FLIKI_RULES[i];
+        if (rule.fn) txt = txt.replace(rule.re, rule.fn);
+        else (function(r) {
+          txt = txt.replace(r.re, function(_, p, word) { return p + preserveCase(word, r.to); });
+        })(rule);
+      }
     }
     return txt;
   }
@@ -2688,6 +2950,19 @@
       btnLoad.addEventListener("click", function() { selectCartridge(c); switchTab("player"); });
       row.appendChild(btnLoad);
       if (!c.builtin) {
+        var btnEdit = document.createElement("button"); btnEdit.className = "btn sm"; btnEdit.textContent = "Изменить";
+        btnEdit.addEventListener("click", function() {
+          document.getElementById("cartInput").value = c._rawCode || "";
+          var stEl = document.getElementById("cartStatus");
+          stEl.textContent = "Редактирование: " + c.title; stEl.className = "status";
+          document.getElementById("cartInput").focus();
+        });
+        row.appendChild(btnEdit);
+        var btnDl = document.createElement("button"); btnDl.className = "btn sm"; btnDl.textContent = ".JS";
+        btnDl.addEventListener("click", function() {
+          downloadBlob(new Blob([c._rawCode || ""], { type: "text/javascript;charset=utf-8" }), c.id + ".js");
+        });
+        row.appendChild(btnDl);
         var btnDel = document.createElement("button"); btnDel.className = "btn sm danger"; btnDel.textContent = "Удалить";
         btnDel.addEventListener("click", function() {
           customCarts = customCarts.filter(function(x) { return x.id !== c.id; });
@@ -2723,7 +2998,9 @@
     var preset = BUILTIN_IG_CAPTIONS[cart.id];
     if (preset) return mode === "craft" ? preset.craft : preset.broad;
 
-    var title = cart.title || "Технический разбор";
+    var title = String(cart.title || "Технический разбор")
+      .replace(/\s*\((?:Beat-Sync|PixelUnseen|Camera|Cutaway|8-Bit|v\d+(?:\.\d+)?)\)\s*/gi, " ")
+      .replace(/\s+/g, " ").trim();
     var points = (cart.scenes || []).slice(1, 4).map(function(s) { return "— " + s.title.toLowerCase(); }).join("\n");
     if (mode === "craft") {
       return title + " — разбор для тех, кто работает с материалом и станками.\n\n" +
@@ -2768,11 +3045,11 @@
   // Events
   document.querySelectorAll("#tabNav .tab-btn").forEach(function(btn) { btn.addEventListener("click", function() { switchTab(btn.dataset.tab); }); });
   document.getElementById("btnPlay").addEventListener("click", function() { if (state.playing) stopPlayback(); else startPlayback(); });
-  document.getElementById("btnRestart").addEventListener("click", function() { state.curTime = 0; state.firedSfx = {}; drawFrame(0); updateTimeUI(); if (state.playing) startVoiceAt(0); });
+  document.getElementById("btnRestart").addEventListener("click", function() { state.curTime = 0; state.firedSfx = {}; lastMusicStepPlayed = -1; drawFrame(0); updateTimeUI(); if (state.playing) { updateMusicForTime(0); startVoiceAt(0); } });
   document.getElementById("scrubber").addEventListener("input", function(e) {
     state.curTime = (Number(e.target.value) / 1000) * getTotalDur();
-    state.firedSfx = {}; drawFrame(state.curTime); updateTimeUI();
-    if (state.playing) startVoiceAt(state.curTime);
+    state.firedSfx = {}; lastMusicStepPlayed = -1; drawFrame(state.curTime); updateTimeUI();
+    if (state.playing) { updateMusicForTime(state.curTime); startVoiceAt(state.curTime); }
   });
   document.querySelectorAll("#stylePills .pill").forEach(function(p) {
     p.addEventListener("click", function() {
@@ -2791,9 +3068,14 @@
   });
   document.querySelectorAll("#tempoPills .pill").forEach(function(p) {
     p.addEventListener("click", function() {
+      var prevDur = getTotalDur();
+      var frac = prevDur > 0 ? (state.curTime / prevDur) : 0;
       state.tempo = Number(p.dataset.tempo) || 1.0;
+      state.curTime = frac * getTotalDur();
+      lastMusicStepPlayed = -1;
       document.querySelectorAll("#tempoPills .pill").forEach(function(x) { x.classList.toggle("active", x === p); });
       renderScriptTab(); updateTimeUI(); drawFrame(state.curTime);
+      if (state.playing) { updateMusicForTime(state.curTime); startVoiceAt(state.curTime); }
     });
   });
   document.getElementById("musicSelect").addEventListener("change", function(e) {
@@ -2828,8 +3110,14 @@
     if (!res.ok) { st.textContent = res.error; st.className = "status err"; return; }
     res.cart._rawCode = code;
     customCarts = customCarts.filter(function(x) { return x.id !== res.cart.id; });
-    customCarts.push(res.cart); saveStoredCartridges(); selectCartridge(res.cart);
-    st.textContent = "Загружено: " + res.cart.title; st.className = "status ok";
+    customCarts.push(res.cart);
+    var saved = saveStoredCartridges();
+    selectCartridge(res.cart);
+    if (saved.ok) {
+      st.textContent = "Загружено: " + res.cart.title; st.className = "status ok";
+    } else {
+      st.textContent = "Открыто, но " + saved.error; st.className = "status err";
+    }
     switchTab("player");
   });
   document.getElementById("btnClearInput").addEventListener("click", function() { document.getElementById("cartInput").value = ""; });
@@ -2841,17 +3129,7 @@
   document.getElementById("btnScriptRaw").addEventListener("click", function() { state.scriptFlikiMode = false; updateScriptBtnState(); renderScriptTab(); });
   document.getElementById("btnScriptFliki").addEventListener("click", function() { state.scriptFlikiMode = true; updateScriptBtnState(); renderScriptTab(); });
   document.getElementById("btnCopyScript").addEventListener("click", function() {
-    var txt = buildScriptText(state.scriptFlikiMode), btn = document.getElementById("btnCopyScript");
-    function ok() { btn.textContent = "✓ Готово"; setTimeout(function() { btn.textContent = "Копировать"; }, 1200); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(ok).catch(function() {
-        var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); ok(); } catch(e) {} document.body.removeChild(ta);
-      });
-    } else {
-      var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); ok(); } catch(e) {} document.body.removeChild(ta);
-    }
+    copyTextSafe(buildScriptText(state.scriptFlikiMode), document.getElementById("btnCopyScript"));
   });
   updateScriptBtnState();
 
