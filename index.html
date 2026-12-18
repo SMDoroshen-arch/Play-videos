@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#090f1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio Console v3 · Camera & Multi-Style</title>
+<title>Reels Studio Console v4 · 3D Depth & Smart Callouts</title>
 <style>
   :root {
     --bg: #070b14;
@@ -159,8 +159,8 @@
     <div class="brand">
       <span class="brand-dot"></span>
       <div>
-        <h1>Reels Studio Console v3</h1>
-        <small>Camera Cutaway Engine · 5 Adaptive Styles · Offline MP4</small>
+        <h1>Reels Studio Console v4</h1>
+        <small>Camera Cutaway · 2.5D Volume · Smart Screen-Space Callouts</small>
       </div>
     </div>
     <nav class="tabs" id="tabNav">
@@ -253,7 +253,7 @@
     <div class="controls-card">
       <div class="sec-title">+ Добавить новый картридж (поддерживает и Camera Cutaway, и классический формат)</div>
       <p style="margin:0; font-size:12px; color:var(--muted);">
-        Укажи <code>cameraMode: true</code> и <code>drawWorld(ctx, st, sdk)</code> для плавных наездов/зумов по единому механизму, либо обычный <code>scenes[i].draw</code>. Поле <code>style</code> автоматически применяет нужную визуальную тему.
+        Укажи <code>cameraMode: true</code> и <code>drawWorld(ctx, st, sdk)</code> для плавных наездов/зумов по единому механизму, либо обычный <code>scenes[i].draw</code>. В <code>cameraMode</code> вызывай <code>sdk.pinCallout(wx, wy, label, color, side)</code> — выноски автоматически появятся после зума и никогда не обрежутся краем экрана.
       </p>
       <textarea id="cartInput" class="code-in" placeholder='return { id: "my_reel_1", style: "pixel8bit", cameraMode: true, title: "...", drawWorld: function(ctx, st, sdk){ ... }, scenes: [ ... ] };'></textarea>
       <div class="row">
@@ -312,13 +312,13 @@
   "use strict";
 
   // =========================================================================
-  // 1. MULTI-STYLE THEME ENGINE (5 Adaptive Visual Styles)
+  // 1. MULTI-STYLE THEME ENGINE (5 Adaptive Visual Styles with 3D Shading)
   // =========================================================================
   var THEMES = {
     pixel8bit: {
       id: "pixel8bit",
       name: "8-Bit Pixel Cutaway",
-      desc: "Настоящий пиксельный рендер мира, жёсткие углы, ретро-сканлайны",
+      desc: "Настоящий пиксельный рендер мира с объёмом и чёткими выносками",
       bgTop: "#0e1526",
       bgBot: "#080c17",
       gridColor: "rgba(56,189,248,0.12)",
@@ -330,7 +330,7 @@
       cardRadius: 0,
       titleColor: "#fde047",
       subTitleColor: "#93c5fd",
-      subBoxBg: "rgba(11,17,33,0.92)",
+      subBoxBg: "rgba(11,17,33,0.93)",
       subBoxBorder: "#facc15",
       subTextColor: "#f8fafc",
       font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
@@ -338,9 +338,9 @@
       scanlines: true,
       isLight: false,
       palette: {
-        metalDark: "#334155", metalMid: "#64748b", metalLight: "#cbd5e1",
-        copper: "#d97706", copperHi: "#fbbf24",
-        woodTop: "#b77942", woodBody: "#854d27", woodGrain: "#5c3415",
+        metalShadow: "#1e293b", metalDark: "#334155", metalMid: "#64748b", metalLight: "#cbd5e1", metalSpec: "#f8fafc",
+        copperDark: "#92400e", copper: "#d97706", copperHi: "#fcd34d",
+        woodHi: "#d99b5e", woodTop: "#b77942", woodBody: "#854d27", woodDark: "#522d12", woodGrain: "#4a270e",
         accent: "#38bdf8", danger: "#ef4444", ok: "#22c55e", warn: "#facc15",
         ink: "#090f1d"
       }
@@ -360,7 +360,7 @@
       cardRadius: 6,
       titleColor: "#e0f2fe",
       subTitleColor: "#7dd3fc",
-      subBoxBg: "rgba(5,18,36,0.92)",
+      subBoxBg: "rgba(5,18,36,0.93)",
       subBoxBorder: "#38bdf8",
       subTextColor: "#f0f9ff",
       font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
@@ -368,9 +368,9 @@
       scanlines: false,
       isLight: false,
       palette: {
-        metalDark: "#0c2d52", metalMid: "#1e4b7a", metalLight: "#7dd3fc",
-        copper: "#38bdf8", copperHi: "#bae6fd",
-        woodTop: "#164e63", woodBody: "#0e3a4d", woodGrain: "#38bdf8",
+        metalShadow: "#061b33", metalDark: "#0c2d52", metalMid: "#1e4b7a", metalLight: "#7dd3fc", metalSpec: "#e0f2fe",
+        copperDark: "#0369a1", copper: "#0ea5e9", copperHi: "#bae6fd",
+        woodHi: "#22d3ee", woodTop: "#164e63", woodBody: "#0e3a4d", woodDark: "#082533", woodGrain: "#38bdf8",
         accent: "#38bdf8", danger: "#fb7185", ok: "#4ade80", warn: "#fde047",
         ink: "#38bdf8"
       }
@@ -390,7 +390,7 @@
       cardRadius: 12,
       titleColor: "#fef3c7",
       subTitleColor: "#d6d3d1",
-      subBoxBg: "rgba(18,15,28,0.92)",
+      subBoxBg: "rgba(18,15,28,0.93)",
       subBoxBorder: "rgba(251,191,36,0.55)",
       subTextColor: "#fffbeb",
       font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -398,9 +398,9 @@
       scanlines: false,
       isLight: false,
       palette: {
-        metalDark: "#3f3f46", metalMid: "#71717a", metalLight: "#e4e4e7",
-        copper: "#d97706", copperHi: "#fcd34d",
-        woodTop: "#d49b66", woodBody: "#9a6232", woodGrain: "#5c3415",
+        metalShadow: "#27272a", metalDark: "#3f3f46", metalMid: "#71717a", metalLight: "#e4e4e7", metalSpec: "#ffffff",
+        copperDark: "#92400e", copper: "#d97706", copperHi: "#fde68a",
+        woodHi: "#e8b987", woodTop: "#d49b66", woodBody: "#9a6232", woodDark: "#5e3818", woodGrain: "#4a2a0f",
         accent: "#fbbf24", danger: "#ef4444", ok: "#22c55e", warn: "#facc15",
         ink: "#181224"
       }
@@ -420,7 +420,7 @@
       cardRadius: 8,
       titleColor: "#0f172a",
       subTitleColor: "#475569",
-      subBoxBg: "rgba(255,255,255,0.95)",
+      subBoxBg: "rgba(255,255,255,0.96)",
       subBoxBorder: "#0f172a",
       subTextColor: "#0f172a",
       font: 'Georgia, "Times New Roman", serif',
@@ -428,9 +428,9 @@
       scanlines: false,
       isLight: true,
       palette: {
-        metalDark: "#334155", metalMid: "#64748b", metalLight: "#cbd5e1",
-        copper: "#c2410c", copperHi: "#fb923c",
-        woodTop: "#c88d55", woodBody: "#9c6230", woodGrain: "#5c3415",
+        metalShadow: "#1e293b", metalDark: "#334155", metalMid: "#64748b", metalLight: "#cbd5e1", metalSpec: "#f8fafc",
+        copperDark: "#9a3412", copper: "#c2410c", copperHi: "#fdba74",
+        woodHi: "#dfab76", woodTop: "#c88d55", woodBody: "#9c6230", woodDark: "#633b18", woodGrain: "#4d2c10",
         accent: "#0284c7", danger: "#dc2626", ok: "#16a34a", warn: "#ca8a04",
         ink: "#0f172a"
       }
@@ -438,7 +438,7 @@
     flat: {
       id: "flat",
       name: "Flat Vector (Kurzgesagt)",
-      desc: "Глубокий космос, мягкое свечение, чистые векторные формы",
+      desc: "Глубокий космос, мягкое свечение, объёмные векторные формы",
       bgTop: "#0b1224",
       bgBot: "#090f1d",
       gridColor: "rgba(148,163,184,0.05)",
@@ -450,7 +450,7 @@
       cardRadius: 16,
       titleColor: "#f8fafc",
       subTitleColor: "#94a3b8",
-      subBoxBg: "rgba(15,23,42,0.92)",
+      subBoxBg: "rgba(15,23,42,0.93)",
       subBoxBorder: "rgba(56,189,248,0.38)",
       subTextColor: "#f8fafc",
       font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -458,9 +458,9 @@
       scanlines: false,
       isLight: false,
       palette: {
-        metalDark: "#334155", metalMid: "#64748b", metalLight: "#e2e8f0",
-        copper: "#f59e0b", copperHi: "#fde68a",
-        woodTop: "#c2854c", woodBody: "#8c572b", woodGrain: "#5c3415",
+        metalShadow: "#1e293b", metalDark: "#334155", metalMid: "#64748b", metalLight: "#e2e8f0", metalSpec: "#ffffff",
+        copperDark: "#b45309", copper: "#f59e0b", copperHi: "#fef08a",
+        woodHi: "#dba36b", woodTop: "#c2854c", woodBody: "#8c572b", woodDark: "#543114", woodGrain: "#47280e",
         accent: "#38bdf8", danger: "#ef4444", ok: "#22c55e", warn: "#facc15",
         ink: "#090f1d"
       }
@@ -481,12 +481,12 @@
   }
 
   // =========================================================================
-  // 2. ADAPTIVE CANVAS SDK (Supports both Classic Zone C & Fullscreen Camera)
+  // 2. ADAPTIVE CANVAS SDK (with 3D Cylinder Shading & Screen-Space Callouts)
   // =========================================================================
   var STAGE_W = 652, STAGE_H = 556;
   var STAGE_X = 34, STAGE_Y = 236;
 
-  function makeSDK(theme) {
+  function makeSDK(theme, calloutQueue) {
     var isPixel = theme.id === "pixel8bit";
     var isBlueprint = theme.id === "blueprint";
     var font = theme.font;
@@ -531,6 +531,22 @@
       ctx.save();
       rr(ctx, x, y, w, h, r);
       ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Subtle 2.5D cylindrical metallic / wooden shading helper
+    function fillCyl(ctx, x, y, w, h, r, cDark, cMid, cLight, cSpec) {
+      ctx.save();
+      var g = ctx.createLinearGradient(x, y, x + w, y);
+      g.addColorStop(0.00, cDark);
+      g.addColorStop(0.22, cMid);
+      g.addColorStop(0.38, cSpec || cLight);
+      g.addColorStop(0.58, cLight);
+      g.addColorStop(0.84, cMid);
+      g.addColorStop(1.00, cDark);
+      rr(ctx, x, y, w, h, r);
+      ctx.fillStyle = g;
       ctx.fill();
       ctx.restore();
     }
@@ -656,6 +672,7 @@
       arrow(ctx, (x1+x2)/2, (y1+y2)/2, x1, y1, color, lw, 10);
     }
 
+    // Classic callout (for Zone C cartridges)
     function callout(ctx, tx, ty, lx, ly, label, color, align) {
       ctx.save();
       ctx.strokeStyle = color || "#38bdf8";
@@ -676,6 +693,19 @@
       strokeRR(ctx, bx, by, tw, 22, isPixel ? 0 : 5, color || "#38bdf8", 1.6);
       text(ctx, label, bx + tw/2, by + 11.5, 11.5, color || "#f8fafc", 800);
       ctx.restore();
+    }
+
+    // Smart Screen-Space Callout (for Camera Mode: appears AFTER zoom, never clipped!)
+    function pinCallout(wx, wy, label, color, side, yOffset, delaySec) {
+      if (!calloutQueue) return;
+      calloutQueue.push({
+        wx: wx, wy: wy,
+        label: String(label || ""),
+        color: color || "#38bdf8",
+        side: side || "right",
+        yOffset: yOffset || 0,
+        delay: delaySec != null ? delaySec : 1.15
+      });
     }
 
     function droplet(ctx, x, y, r, color) {
@@ -781,9 +811,9 @@
       pal: pal,
       colors: { bg: theme.bgBot, accent: pal.accent, warn: pal.warn, ok: pal.ok, err: pal.danger },
       clamp: clamp, lerp: lerp, prog: prog, easeOut: easeOut, easeInOut: easeInOut, easeOutBack: easeOutBack,
-      glow: glow, rr: rr, arc: arc, fillRR: fillRR, strokeRR: strokeRR,
+      glow: glow, rr: rr, arc: arc, fillRR: fillRR, fillCyl: fillCyl, strokeRR: strokeRR,
       card: card, text: text, wrapLines: wrapLines, badge: badge,
-      arrow: arrow, doubleArrow: doubleArrow, callout: callout,
+      arrow: arrow, doubleArrow: doubleArrow, callout: callout, pinCallout: pinCallout,
       droplet: droplet, molecule: molecule, loupe: loupe, meter: meter,
       check: check, cross: cross, isoBlock: isoBlock
     };
@@ -1016,15 +1046,15 @@
   }
 
   // =========================================================================
-  // 5. BUILT-IN FLAGSHIP CAMERA CUTAWAY CARTRIDGE + CLASSIC DEMO
+  // 5. BUILT-IN FLAGSHIP CAMERA CUTAWAY CARTRIDGE (Synchronized + 2.5D Volume)
   // =========================================================================
   var BUILTIN_CARTRIDGES = [
     {
-      id: "cnc_spindle_cutaway_cam_v1",
+      id: "cnc_spindle_cutaway_cam_v2",
       style: "pixel8bit",
       cameraMode: true,
       title: "Шпиндель и фреза ЧПУ в разрезе",
-      subtitle: "Камера · Наезды · Биение · Чистый рез",
+      subtitle: "Камера · 2.5D объём · Синхронное вращение",
       badge: "CAMERA · CUTAWAY",
       music: "tech",
       builtin: true,
@@ -1035,7 +1065,7 @@
           speedBadge: "▶ X-RAY РАЗРЕЗ",
           color: "#38bdf8",
           dur: 9,
-          cam: { x: 360, y: 540, zoom: 1.0, zoomEnd: 1.12 },
+          cam: { x: 360, y: 525, zoom: 0.96, zoomEnd: 1.06 },
           cutawayFrom: 0, cutawayTo: 1,
           mode: "xray",
           sub: "Снаружи шпиндель ЧПУ выглядит как простой металлический цилиндр. Но внутри на скорости 18 тысяч оборотов работают подшипники, конус и цанга, где решает каждая сотка.",
@@ -1047,7 +1077,7 @@
           speedBadge: "▶ ZOOM · КОНУС",
           color: "#facc15",
           dur: 10,
-          cam: { x: 360, y: 565, zoom: 2.15, zoomEnd: 2.35 },
+          cam: { x: 360, y: 580, zoom: 2.05, zoomEnd: 2.2 },
           cutawayFrom: 1, cutawayTo: 1,
           mode: "dust",
           sub: "Если перед сборкой не выдуть мелкую древесную пыль из конуса, цанга садится с микроперекосом. Глазом его не видно, но ось фрезы уже уходит в сторону.",
@@ -1059,7 +1089,7 @@
           speedBadge: "▶ SLOW 30X",
           color: "#ef4444",
           dur: 10,
-          cam: { x: 360, y: 665, zoom: 2.3, zoomEnd: 2.45 },
+          cam: { x: 360, y: 675, zoom: 2.15, zoomEnd: 2.3 },
           cutawayFrom: 1, cutawayTo: 1,
           mode: "wobble",
           sub: "Замедлим в 30 раз: из-за биения одна режущая кромка цепляет воздух, а вторая принимает двойной удар по волокнам. Твёрдый сплав хрупкий и мгновенно скалывается.",
@@ -1071,7 +1101,7 @@
           speedBadge: "⚠ ПЕРЕГРЕВ",
           color: "#f97316",
           dur: 10,
-          cam: { x: 360, y: 745, zoom: 2.35, zoomEnd: 2.2 },
+          cam: { x: 360, y: 750, zoom: 2.2, zoomEnd: 2.08 },
           cutawayFrom: 1, cutawayTo: 1,
           mode: "burn",
           sub: "Когда подача слишком медленная, а обороты задраны, фреза не режет, а трёт дерево в мелкую пыль. Кромка перегревается, дерево горит, и инструмент тупится за минуты.",
@@ -1083,7 +1113,7 @@
           speedBadge: "✕ ИЗЛОМ",
           color: "#ef4444",
           dur: 9,
-          cam: { x: 360, y: 710, zoom: 2.45, zoomEnd: 2.6 },
+          cam: { x: 360, y: 720, zoom: 2.25, zoomEnd: 2.4 },
           cutawayFrom: 1, cutawayTo: 1,
           mode: "break",
           sub: "Обратная крайность — слишком глубокий шаг по Z. Стружка не успевает вылететь из канавок, боковое усилие резко скачет, и хвостовик ломается прямо в пазу.",
@@ -1095,7 +1125,7 @@
           speedBadge: "✓ ЧИСТЫЙ РЕЗ",
           color: "#22c55e",
           dur: 10,
-          cam: { x: 360, y: 735, zoom: 2.15, zoomEnd: 1.95 },
+          cam: { x: 360, y: 745, zoom: 2.05, zoomEnd: 1.9 },
           cutawayFrom: 1, cutawayTo: 1,
           mode: "clean",
           sub: "Чистая цанга, короткий вылет и правильный баланс подачи с оборотами. Фреза снимает ровную стружку, которая сама уносит тепло из зоны реза — край идеально чистый.",
@@ -1107,8 +1137,8 @@
           speedBadge: "▶ REAL SPEED",
           color: "#38bdf8",
           dur: 9,
-          cam: { x: 360, y: 560, zoom: 1.02, zoomEnd: 0.98 },
-          cutawayFrom: 1, cutawayTo: 0.85,
+          cam: { x: 360, y: 540, zoom: 0.96, zoomEnd: 0.94 },
+          cutawayFrom: 1, cutawayTo: 0.9,
           mode: "summary",
           sub: "Чисти конус перед сменой фрезы, не жадничай с глубиной прохода и слушай звук реза. Тогда даже тонкая фреза спокойно отработает весь проект.",
           sfx: [{ t: 0.15, id: "zoom_out" }, { t: 2.0, id: "success" }, { t: 5.0, id: "sweep_end" }]
@@ -1123,76 +1153,132 @@
         var cut = st.cutaway;
         var cx = 360;
 
-        var rpmMult = (mode === "wobble") ? 1.8 : (mode === "break" && lt > 4.6 ? 0 : 9.5);
-        var spin = t * rpmMult;
+        // UNIFIED SYNCHRONIZED ROTATION (M3 clockwise from above: front surface moves RIGHT -> LEFT)
+        var rpmRate = (mode === "wobble") ? 0.85 : (mode === "break" && lt > 4.6 ? 0 : 2.8);
+        var rotPhase = (t * rpmRate) % 1; // 0..1 continuous synchronized phase for rotor, nut & flutes!
         var wobbleAmp = (mode === "wobble") ? 11 : (mode === "dust" ? 3.5 : 0);
         var wobbleAngle = Math.sin(t * (mode === "wobble" ? 6.5 : 14)) * wobbleAmp * 0.008;
         var broken = (mode === "break" && lt > 4.6);
         var breakAnim = broken ? sdk.easeOut(sdk.prog(lt, 4.6, 5.5)) : 0;
 
-        // 1. PORTAL / Z-AXIS BACKPLATE
-        sdk.fillRR(ctx, cx - 175, 165, 350, 390, 8, pal.metalDark);
-        sdk.strokeRR(ctx, cx - 175, 165, 350, 390, 8, pal.ink, 4);
-        sdk.fillRR(ctx, cx - 150, 175, 22, 370, 2, pal.metalMid);
-        sdk.fillRR(ctx, cx + 128, 175, 22, 370, 2, pal.metalMid);
-        sdk.fillRR(ctx, cx - 10, 130, 20, 420, 2, pal.metalLight);
+        // 1. PORTAL / Z-AXIS BACKPLATE (with recessed depth shadow)
+        sdk.fillRR(ctx, cx - 172, 200, 356, 376, 8, "rgba(0,0,0,0.42)");
+        sdk.fillCyl(ctx, cx - 178, 192, 356, 376, 8, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalMid);
+        sdk.strokeRR(ctx, cx - 178, 192, 356, 376, 8, pal.ink, 4);
+        // Linear rail vertical guides with specular bevel
+        sdk.fillCyl(ctx, cx - 154, 204, 24, 352, 2, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        sdk.fillCyl(ctx, cx + 130, 204, 24, 352, 2, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        // Mounting bolts on rails
+        for (var bt = 0; bt < 4; bt++) {
+          var byBolt = 232 + bt * 96;
+          ctx.fillStyle = pal.metalShadow;
+          ctx.beginPath(); sdk.arc(ctx, cx - 142, byBolt, 4.5, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); sdk.arc(ctx, cx + 142, byBolt, 4.5, 0, Math.PI*2); ctx.fill();
+        }
+        // Ballscrew center rod behind spindle
+        sdk.fillCyl(ctx, cx - 11, 158, 22, 404, 2, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec);
+        // Cast shadow directly behind spindle body for 2.5D separation
+        sdk.fillRR(ctx, cx - 92, 244, 202, 294, 10, "rgba(0,0,0,0.38)");
 
-        // 2. SPINDLE BODY (Exterior + X-Ray Cutaway Interior)
-        var spTop = 210, spH = 295, spW = 196;
-        sdk.fillRR(ctx, cx - spW/2, spTop, spW, spH, 10, pal.metalMid);
-        sdk.fillRR(ctx, cx - spW/2 - 6, spTop - 22, spW + 12, 26, 6, pal.metalDark);
+        // 2. SPINDLE BODY (3D Cylindrical Exterior + Recessed X-Ray Interior)
+        var spTop = 234, spH = 290, spW = 196;
+        sdk.fillCyl(ctx, cx - spW/2, spTop, spW, spH, 10, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        // Top cooling cap with 3D bevel
+        sdk.fillCyl(ctx, cx - spW/2 - 6, spTop - 22, spW + 12, 26, 6, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
         for (var v = -3; v <= 3; v++) {
           sdk.fillRR(ctx, cx + v * 22 - 6, spTop - 16, 12, 14, 2, pal.ink);
         }
-        sdk.fillRR(ctx, cx - spW/2 - 18, spTop + 175, spW + 36, 56, 6, pal.metalDark);
-        sdk.strokeRR(ctx, cx - spW/2 - 18, spTop + 175, spW + 36, 56, 6, pal.metalLight, 2.5);
+        // Spindle clamp mount bracket (3D beveled ring)
+        sdk.fillRR(ctx, cx - spW/2 - 16, spTop + 180, spW + 36, 56, 6, "rgba(0,0,0,0.35)");
+        sdk.fillCyl(ctx, cx - spW/2 - 18, spTop + 174, spW + 36, 56, 6, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+        sdk.strokeRR(ctx, cx - spW/2 - 18, spTop + 174, spW + 36, 56, 6, pal.metalLight, 2);
 
+        // CUTAWAY INTERIOR REVEAL
         if (cut > 0.02) {
           ctx.save();
           ctx.beginPath();
           ctx.rect(cx - spW/2 + 12, spTop + 8, spW - 24, (spH - 16) * cut);
           ctx.clip();
 
-          sdk.fillRR(ctx, cx - spW/2 + 14, spTop + 10, spW - 28, spH - 20, 4, "#0b1120");
+          // Recessed inner wall gradient (creates true hollow depth!)
+          var cavG = ctx.createLinearGradient(cx - spW/2 + 14, spTop, cx + spW/2 - 14, spTop);
+          cavG.addColorStop(0, "#050914");
+          cavG.addColorStop(0.5, "#111c33");
+          cavG.addColorStop(1, "#050914");
+          sdk.fillRR(ctx, cx - spW/2 + 14, spTop + 10, spW - 28, spH - 20, 4, cavG);
+          // Inner top cast shadow
+          sdk.fillRR(ctx, cx - spW/2 + 14, spTop + 10, spW - 28, 12, 2, "rgba(0,0,0,0.5)");
           sdk.strokeRR(ctx, cx - spW/2 + 14, spTop + 10, spW - 28, spH - 20, 4, pal.accent, 2.5);
 
+          // 3D Copper stator windings (cylindrical coil shading)
           for (var side = -1; side <= 1; side += 2) {
             var wx = cx + side * 56 - 20;
-            sdk.fillRR(ctx, wx, spTop + 62, 40, 140, 4, pal.copper);
+            sdk.fillCyl(ctx, wx, spTop + 62, 40, 136, 4, pal.copperDark, pal.copper, pal.copperHi, pal.copperHi);
             for (var coil = 0; coil < 9; coil++) {
+              ctx.fillStyle = pal.copperDark;
+              ctx.fillRect(wx + 2, spTop + 72 + coil * 14, 36, 3);
               ctx.fillStyle = pal.copperHi;
-              ctx.fillRect(wx + 4, spTop + 70 + coil * 14, 32, 4);
+              ctx.fillRect(wx + 8, spTop + 67 + coil * 14, 18, 3);
             }
           }
 
-          sdk.fillRR(ctx, cx - 22, spTop + 18, 44, spH + 14, 2, pal.metalLight);
-          var stripeOff = (spin * 10) % 16;
-          ctx.fillStyle = pal.metalMid;
-          ctx.fillRect(cx - 22 + stripeOff, spTop + 66, 6, 132);
-          ctx.fillRect(cx + 2 + stripeOff * 0.5, spTop + 66, 5, 132);
+          // Central spinning rotor shaft (3D cylinder + SYNCHRONIZED right-to-left grooves!)
+          sdk.fillCyl(ctx, cx - 22, spTop + 18, 44, spH + 14, 2, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec);
+          ctx.save();
+          ctx.beginPath(); ctx.rect(cx - 22, spTop + 64, 44, 132); ctx.clip();
+          // 3 vertical rotor slots travelling RIGHT -> LEFT using cosine foreshortening (matches M3 clockwise!)
+          for (var rs = 0; rs < 3; rs++) {
+            var ang = (rotPhase + rs / 3) * Math.PI * 2;
+            var sinA = Math.sin(ang);
+            if (Math.cos(ang) > -0.15) {
+              var rx = cx - sinA * 20; // moves RIGHT -> LEFT as ang increases!
+              var rw = Math.max(2, 6 * Math.max(0.15, Math.cos(ang)));
+              ctx.fillStyle = pal.metalShadow;
+              ctx.fillRect(rx - rw/2, spTop + 66, rw, 128);
+            }
+          }
+          ctx.restore();
 
-          var bYs = [spTop + 34, spTop + 236];
+          // Upper & lower angular contact ball bearings with 3D metallic sheen
+          var bYs = [spTop + 34, spTop + 232];
           for (var bi = 0; bi < 2; bi++) {
             var by = bYs[bi];
-            sdk.fillRR(ctx, cx - 72, by, 48, 28, 3, pal.metalMid);
-            sdk.fillRR(ctx, cx + 24, by, 48, 28, 3, pal.metalMid);
+            sdk.fillCyl(ctx, cx - 72, by, 48, 28, 3, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+            sdk.fillCyl(ctx, cx + 24, by, 48, 28, 3, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
             for (var ball = 0; ball < 2; ball++) {
               var bxL = cx - 58 + ball * 20;
               var bxR = cx + 38 + ball * 20;
-              ctx.fillStyle = pal.warn;
-              ctx.beginPath(); sdk.arc(ctx, bxL, by + 14, 7, 0, Math.PI * 2); ctx.fill();
-              ctx.beginPath(); sdk.arc(ctx, bxR, by + 14, 7, 0, Math.PI * 2); ctx.fill();
+              for (var bside = 0; bside < 2; bside++) {
+                var bxC = bside === 0 ? bxL : bxR;
+                ctx.fillStyle = pal.warn;
+                ctx.beginPath(); sdk.arc(ctx, bxC, by + 14, 7.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath(); sdk.arc(ctx, bxC - 2.5, by + 11.5, 2.2, 0, Math.PI * 2); ctx.fill();
+              }
             }
           }
           ctx.restore();
         }
         sdk.strokeRR(ctx, cx - spW/2, spTop, spW, spH, 10, pal.ink, 4);
 
-        // 3. SPINDLE NOSE, TAPER CONE, ER COLLET & NUT
+        // 3. SPINDLE NOSE, TAPER CONE, ER COLLET & HEX NUT (3D Cylindrical Volume)
         var noseY = spTop + spH;
-        sdk.fillRR(ctx, cx - 48, noseY, 96, 54, 4, pal.metalMid);
-        sdk.strokeRR(ctx, cx - 48, noseY, 96, 54, 4, pal.ink, 3);
-        sdk.fillRR(ctx, cx - 54, noseY + 42, 108, 46, 4, pal.metalDark);
+        sdk.fillCyl(ctx, cx - 48, noseY, 96, 52, 4, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        sdk.strokeRR(ctx, cx - 48, noseY, 96, 52, 4, pal.ink, 3);
+
+        // Clamping Hex Nut with synchronized rotating hex facet highlight (RIGHT -> LEFT)
+        sdk.fillCyl(ctx, cx - 54, noseY + 42, 108, 46, 4, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(cx - 52, noseY + 44, 104, 42); ctx.clip();
+        for (var hf = 0; hf < 3; hf++) {
+          var hang = (rotPhase + hf / 3) * Math.PI * 2;
+          if (Math.cos(hang) > 0) {
+            var hx = cx - Math.sin(hang) * 48; // moves RIGHT -> LEFT in exact sync with rotor!
+            ctx.fillStyle = "rgba(255,255,255,0.16)";
+            ctx.fillRect(hx - 6, noseY + 45, 12, 40);
+          }
+        }
+        ctx.restore();
         sdk.strokeRR(ctx, cx - 54, noseY + 42, 108, 46, 4, pal.metalLight, 2.5);
 
         if (cut > 0.35) {
@@ -1203,7 +1289,7 @@
           ctx.lineTo(cx + 38, noseY + 84);
           ctx.lineTo(cx - 38, noseY + 84);
           ctx.closePath();
-          ctx.fillStyle = "#0b1120"; ctx.fill();
+          ctx.fillStyle = "#080e1c"; ctx.fill();
           ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.stroke();
 
           ctx.translate(cx, noseY + 42);
@@ -1212,7 +1298,12 @@
           ctx.moveTo(-21, -32); ctx.lineTo(21, -32);
           ctx.lineTo(31, 36); ctx.lineTo(-31, 36);
           ctx.closePath();
-          ctx.fillStyle = (mode === "dust" || mode === "wobble") ? "#94a3b8" : "#cbd5e1";
+          var colG = ctx.createLinearGradient(-31, 0, 31, 0);
+          colG.addColorStop(0, pal.metalDark);
+          colG.addColorStop(0.35, pal.metalSpec);
+          colG.addColorStop(0.7, pal.metalLight);
+          colG.addColorStop(1, pal.metalShadow);
+          ctx.fillStyle = colG;
           ctx.fill();
           ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.5; ctx.stroke();
           ctx.strokeStyle = pal.ink; ctx.lineWidth = 3;
@@ -1234,46 +1325,74 @@
           ctx.restore();
         }
 
-        // 4. HARDWOOD WORKPIECE
-        var woodY = 708;
-        sdk.fillRR(ctx, 48, woodY, 624, 148, 6, pal.woodBody);
-        sdk.fillRR(ctx, 48, woodY, 624, 22, 4, pal.woodTop);
+        // 4. 2.5D HARDWOOD WORKPIECE (with top bevel, front lighting & recessed milled pocket)
+        var woodY = 720;
+        // Drop shadow under workpiece
+        sdk.fillRR(ctx, 56, woodY + 148, 616, 14, 6, "rgba(0,0,0,0.38)");
+        // Main front wood face with subtle vertical depth gradient
+        var wGrad = ctx.createLinearGradient(0, woodY + 22, 0, woodY + 150);
+        wGrad.addColorStop(0, pal.woodBody);
+        wGrad.addColorStop(1, pal.woodDark);
+        sdk.fillRR(ctx, 48, woodY, 624, 150, 6, wGrad);
+        // Illuminated 2.5D top bevel
+        var topG = ctx.createLinearGradient(0, woodY, 0, woodY + 24);
+        topG.addColorStop(0, pal.woodHi);
+        topG.addColorStop(1, pal.woodTop);
+        sdk.fillRR(ctx, 48, woodY, 624, 24, 4, topG);
+        // Crisp bright front-edge rim
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.fillRect(52, woodY + 22, 616, 2);
+        // Wood grain lines
         ctx.fillStyle = pal.woodGrain;
         for (var g = 0; g < 6; g++) {
-          ctx.fillRect(62, woodY + 34 + g * 19, 596, 3);
+          ctx.fillRect(62, woodY + 36 + g * 19, 596, 3);
         }
-        var slotDepth = (mode === "break") ? 64 : 42;
-        sdk.fillRR(ctx, cx - 150, woodY, 178, slotDepth, 3, "#1a120b");
+        // Milled slot / pocket with inner side-wall depth shading
+        var slotDepth = (mode === "break") ? 64 : 44;
+        var slotG = ctx.createLinearGradient(0, woodY, 0, woodY + slotDepth);
+        slotG.addColorStop(0, "#0b0704");
+        slotG.addColorStop(1, "#26180d");
+        sdk.fillRR(ctx, cx - 150, woodY, 178, slotDepth, 3, slotG);
+        // Left pocket wall highlight
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        ctx.fillRect(cx - 150, woodY, 4, slotDepth);
         if (mode === "burn") {
           sdk.fillRR(ctx, cx - 36, woodY - 2, 72, slotDepth + 6, 4, "rgba(20,8,4,0.88)");
           sdk.strokeRR(ctx, cx - 34, woodY, 68, slotDepth + 2, 4, "#f97316", 3);
         }
-        sdk.strokeRR(ctx, 48, woodY, 624, 148, 6, pal.ink, 4);
+        sdk.strokeRR(ctx, 48, woodY, 624, 150, 6, pal.ink, 4);
 
-        // 5. SPIRAL SOLID-CARBIDE ENDMILL
+        // 5. SPIRAL SOLID-CARBIDE ENDMILL (Synchronized M3 Clockwise Up-Cut Helix!)
         ctx.save();
         ctx.translate(cx, noseY + 84);
         ctx.rotate(wobbleAngle * 2.2);
         var bitW = 28, bitH = 166;
         if (!broken) {
-          sdk.fillRR(ctx, -bitW/2, 0, bitW, bitH, 3, pal.metalLight);
+          sdk.fillCyl(ctx, -bitW/2, 0, bitW, bitH, 3, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec);
+          // Synchronized right-hand helix: slopes bottom-left -> top-right and moves UPWARD as rotPhase increases
+          // (Exact physical optical result of clockwise M3 rotation moving front surface RIGHT -> LEFT!)
           ctx.save();
-          ctx.beginPath(); ctx.rect(-bitW/2, 26, bitW, bitH - 26); ctx.clip();
-          ctx.strokeStyle = pal.ink; ctx.lineWidth = 4.5;
-          var flOff = (spin * 8) % 28;
-          for (var fl = -2; fl < 7; fl++) {
-            var fy = 26 + fl * 28 + flOff;
-            ctx.beginPath(); ctx.moveTo(-bitW/2 - 2, fy); ctx.lineTo(bitW/2 + 2, fy + 16); ctx.stroke();
+          ctx.beginPath(); ctx.rect(-bitW/2, 24, bitW, bitH - 24); ctx.clip();
+          var pitch = 28;
+          var flOff = rotPhase * pitch; // moves UP (-flOff) in exact sync with rotor & nut!
+          for (var fl = -1; fl < 8; fl++) {
+            var fy = 24 + fl * pitch - flOff;
+            // Dark recessed flute groove
+            ctx.strokeStyle = pal.ink; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(-bitW/2 - 2, fy + 16); ctx.lineTo(bitW/2 + 2, fy); ctx.stroke();
+            // Bright cutting-edge specular highlight right beside groove
+            ctx.strokeStyle = pal.metalSpec; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-bitW/2 - 2, fy + 12); ctx.lineTo(bitW/2 + 2, fy - 4); ctx.stroke();
           }
           ctx.restore();
           sdk.strokeRR(ctx, -bitW/2, 0, bitW, bitH, 3, pal.ink, 2.5);
         } else {
-          sdk.fillRR(ctx, -bitW/2, 0, bitW, 88, 2, pal.metalLight);
+          sdk.fillCyl(ctx, -bitW/2, 0, bitW, 88, 2, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec);
           sdk.strokeRR(ctx, -bitW/2, 0, bitW, 88, 2, pal.ink, 2.5);
           ctx.save();
           ctx.translate(breakAnim * 16, 94 + breakAnim * 8);
           ctx.rotate(breakAnim * 0.42);
-          sdk.fillRR(ctx, -bitW/2, 0, bitW, 70, 2, "#fca5a5");
+          sdk.fillCyl(ctx, -bitW/2, 0, bitW, 70, 2, "#991b1b", "#ef4444", "#fca5a5", "#ffffff");
           sdk.strokeRR(ctx, -bitW/2, 0, bitW, 70, 2, "#ef4444", 3);
           ctx.restore();
           ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4;
@@ -1283,20 +1402,21 @@
         }
         ctx.restore();
 
-        // 6. SCENE-SPECIFIC EFFECTS & CALLOUTS
+        // 6. SCENE-SPECIFIC EFFECTS & SMART SCREEN-SPACE CALLOUTS (appear AFTER zoom, never clipped!)
         if (mode === "xray") {
-          if (cut > 0.5) {
-            sdk.callout(ctx, cx + 62, spTop + 120, cx + 195, spTop + 100, "Обмотки", pal.warn, "left");
-            sdk.callout(ctx, cx - 58, spTop + 250, cx - 195, spTop + 240, "Подшипник", pal.accent, "right");
-            sdk.callout(ctx, cx + 32, noseY + 48, cx + 195, noseY + 48, "Конус и цанга", pal.ok, "left");
+          if (cut > 0.55) {
+            sdk.pinCallout(cx + 62, spTop + 122, "Медные обмотки", pal.warn, "right", -20, 2.0);
+            sdk.pinCallout(cx - 58, spTop + 246, "Подшипники", pal.accent, "left", -10, 2.3);
+            sdk.pinCallout(cx + 32, noseY + 48, "Конус и цанга", pal.ok, "right", 14, 2.6);
           }
         } else if (mode === "dust") {
-          sdk.callout(ctx, cx + 26, noseY + 38, cx + 115, noseY + 12, "Пыль в конусе!", pal.danger, "left");
-          sdk.callout(ctx, cx - 22, noseY + 60, cx - 115, noseY + 72, "Перекос оси", pal.warn, "right");
+          sdk.pinCallout(cx + 26, noseY + 38, "Пыль в конусе!", pal.danger, "right", -34, 1.25);
+          sdk.pinCallout(cx - 22, noseY + 62, "Перекос оси", pal.warn, "left", 24, 1.55);
         } else if (mode === "wobble") {
           sdk.doubleArrow(ctx, cx - 58, noseY + 150, cx + 58, noseY + 150, pal.danger, 4);
-          sdk.cross(ctx, cx + 78, noseY + 118, 20, pal.danger);
-          sdk.callout(ctx, cx - 16, noseY + 178, cx - 108, noseY + 198, "Удар 1 кромкой", pal.danger, "right");
+          sdk.cross(ctx, cx + 62, noseY + 112, 18, pal.danger);
+          sdk.pinCallout(cx - 16, noseY + 174, "Удар 1 кромкой", pal.danger, "left", 28, 1.25);
+          sdk.pinCallout(cx + 16, noseY + 132, "Биение оси", pal.warn, "right", -28, 1.55);
         } else if (mode === "burn") {
           for (var hr = 0; hr < 4; hr++) {
             var rH = 16 + ((t * 42 + hr * 18) % 68);
@@ -1304,14 +1424,16 @@
             ctx.lineWidth = 3.5;
             ctx.beginPath(); sdk.arc(ctx, cx, woodY + 26, rH, Math.PI, Math.PI * 2); ctx.stroke();
           }
-          sdk.callout(ctx, cx + 22, woodY + 16, cx + 105, woodY - 26, "Нагар и трение", "#f97316", "left");
+          sdk.pinCallout(cx + 20, woodY + 14, "Нагар и трение", "#f97316", "right", -40, 1.25);
+          sdk.pinCallout(cx - 20, woodY + 24, "Перегрев кромки", pal.danger, "left", -12, 1.55);
         } else if (mode === "break") {
           var push = 10 + 18 * sdk.easeInOut(sdk.prog(lt, 0.5, 4.5));
-          sdk.arrow(ctx, cx - 95 + push, woodY - 12, cx - 22, woodY - 12, pal.danger, 5, 12);
-          sdk.arrow(ctx, cx + 95 - push, woodY - 12, cx + 22, woodY - 12, pal.danger, 5, 12);
+          sdk.arrow(ctx, cx - 90 + push, woodY - 12, cx - 22, woodY - 12, pal.danger, 5, 12);
+          sdk.arrow(ctx, cx + 90 - push, woodY - 12, cx + 22, woodY - 12, pal.danger, 5, 12);
+          sdk.pinCallout(cx - 24, woodY - 12, "Перегруз по Z", pal.danger, "left", -46, 1.25);
           if (broken) {
-            sdk.cross(ctx, cx + 72, woodY - 46, 22, pal.danger);
-            sdk.badge(ctx, cx, woodY - 56, "ПЕРЕГРУЗ ПО Z!", pal.danger, "#fff", 12);
+            sdk.cross(ctx, cx + 58, woodY - 46, 20, pal.danger);
+            sdk.pinCallout(cx + 14, noseY + 178, "Излом хвостовика!", pal.warn, "right", -12, 4.7);
           }
         } else if (mode === "clean") {
           for (var ch = 0; ch < 10; ch++) {
@@ -1322,14 +1444,15 @@
             ctx.fillStyle = ch % 3 === 0 ? "#fde68a" : "#d99d62";
             ctx.fillRect(chipX - 4, chipY - 3, 8, 6);
           }
-          sdk.check(ctx, cx + 82, woodY - 42, 20, pal.ok);
-          sdk.arrow(ctx, cx - 95, woodY - 22, cx - 32, woodY - 22, pal.ok, 4, 10);
-          sdk.callout(ctx, cx + 48, woodY - 14, cx + 108, woodY - 14, "Ровная стружка", pal.ok, "left");
+          sdk.check(ctx, cx + 66, woodY - 44, 18, pal.ok);
+          sdk.arrow(ctx, cx - 90, woodY - 20, cx - 32, woodY - 20, pal.ok, 4, 10);
+          sdk.pinCallout(cx + 42, woodY - 16, "Ровная стружка", pal.ok, "right", -34, 1.25);
+          sdk.pinCallout(cx - 28, woodY - 20, "Баланс F / RPM", pal.accent, "left", -40, 1.55);
         } else if (mode === "summary") {
-          sdk.check(ctx, cx + 148, noseY + 46, 20, pal.ok);
-          sdk.callout(ctx, cx + 48, noseY + 46, cx + 184, noseY + 46, "1. Чистый конус", pal.ok, "left");
-          sdk.callout(ctx, cx - 26, woodY - 28, cx - 184, woodY - 28, "2. Умеренный шаг Z", pal.accent, "right");
-          sdk.callout(ctx, cx + 28, woodY + 34, cx + 184, woodY + 34, "3. Звук и стружка", pal.warn, "left");
+          sdk.check(ctx, cx + 112, noseY + 46, 18, pal.ok);
+          sdk.pinCallout(cx + 44, noseY + 46, "1. Чистый конус", pal.ok, "right", -20, 1.2);
+          sdk.pinCallout(cx - 26, woodY - 26, "2. Умеренный шаг Z", pal.accent, "left", -24, 1.5);
+          sdk.pinCallout(cx + 28, woodY + 34, "3. Звук и стружка", pal.warn, "right", 22, 1.8);
         }
       }
     },
@@ -1375,7 +1498,7 @@
   // =========================================================================
   // 6. SANDBOXED CARTRIDGE LOADER & STORAGE
   // =========================================================================
-  var STORAGE_KEY = "reels_console_custom_cartridges_v3";
+  var STORAGE_KEY = "reels_console_custom_cartridges_v4";
   var customCarts = [];
 
   function loadStoredCartridges() {
@@ -1458,7 +1581,7 @@
   }
 
   // =========================================================================
-  // 7. PLAYER STATE & RENDER ENGINE (Fullscreen Camera Cutaway + Classic)
+  // 7. PLAYER STATE & RENDER ENGINE (Fullscreen Camera + Screen-Space Callouts)
   // =========================================================================
   var canvas = document.getElementById("stage");
   var ctx = canvas.getContext("2d");
@@ -1532,7 +1655,7 @@
 
   function computeCamera(info, sdk) {
     var sc = info.scene;
-    var def = { x: 360, y: 580, zoom: 1.0, zoomEnd: 1.0 };
+    var def = { x: 360, y: 560, zoom: 1.0, zoomEnd: 1.0 };
     var target = sc.cam || def;
     var prevCam = (info.prev && info.prev.cam) ? info.prev.cam : target;
     var prevZoom = prevCam.zoomEnd != null ? prevCam.zoomEnd : prevCam.zoom;
@@ -1550,7 +1673,7 @@
     var cTo = sc.cutawayTo != null ? sc.cutawayTo : cFrom;
     var cutaway = sdk.lerp(cFrom, cTo, sdk.easeInOut(sdk.prog(info.lt, 0.8, 3.0)));
 
-    return { x: x, y: y, zoom: sdk.clamp(zoom, 0.65, 3.5), cutaway: cutaway };
+    return { x: x, y: y, zoom: sdk.clamp(zoom, 0.65, 3.5), cutaway: cutaway, focalY: 520 };
   }
 
   function drawBgAndGrid(targetCtx, theme) {
@@ -1573,10 +1696,74 @@
     targetCtx.restore();
   }
 
+  // Render crisp screen-space callouts AFTER camera zoom finishes, always strictly inside 720x1280 safe zone!
+  function renderScreenCallouts(targetCtx, queue, cam, lt, theme, sdk) {
+    if (!queue || queue.length === 0) return;
+    var isPixel = theme.id === "pixel8bit";
+    for (var i = 0; i < queue.length; i++) {
+      var item = queue[i];
+      var appear = sdk.prog(lt, item.delay, item.delay + 0.48);
+      if (appear <= 0.01) continue;
+      var lineP = sdk.easeOut(sdk.clamp(appear * 1.4, 0, 1));
+      var boxP = sdk.easeOutBack(sdk.clamp((appear - 0.25) / 0.75, 0, 1));
+
+      // Project world (wx, wy) -> exact screen (sx, sy)
+      var sx = 360 + (item.wx - cam.x) * cam.zoom;
+      var sy = cam.focalY + (item.wy - cam.y) * cam.zoom;
+      if (sx < 10 || sx > 710 || sy < 180 || sy > 830) continue;
+
+      targetCtx.save();
+      targetCtx.font = "800 17px " + theme.font;
+      var tw = targetCtx.measureText(item.label).width;
+      var bw = Math.min(280, tw + 26);
+      var bh = 36;
+
+      // Place callout safely inside margins (x: 18..702, y: 204..814)
+      var bx;
+      if (item.side === "left") {
+        bx = sdk.clamp(sx - 56 - bw, 18, Math.max(18, sx - bw - 18));
+        if (bx + bw > sx - 12) bx = 18;
+      } else {
+        bx = sdk.clamp(sx + 56, Math.min(702 - bw, sx + 18), 702 - bw);
+        if (bx < sx + 12) bx = 702 - bw;
+      }
+      var by = sdk.clamp(sy + item.yOffset - bh / 2, 204, 814 - bh);
+      var edgeX = item.side === "left" ? (bx + bw) : bx;
+      var edgeY = by + bh / 2;
+
+      // Animated crisp pointer line from anchor to box
+      var curX = sdk.lerp(sx, edgeX, lineP);
+      var curY = sdk.lerp(sy, edgeY, lineP);
+      targetCtx.strokeStyle = item.color;
+      targetCtx.lineWidth = isPixel ? 3 : 2.5;
+      targetCtx.beginPath();
+      targetCtx.moveTo(sx, sy);
+      targetCtx.lineTo(curX, curY);
+      targetCtx.stroke();
+
+      // Glowing anchor dot
+      targetCtx.fillStyle = item.color;
+      targetCtx.beginPath(); sdk.arc(targetCtx, sx, sy, 5.5, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.fillStyle = "#ffffff";
+      targetCtx.beginPath(); sdk.arc(targetCtx, sx, sy, 2.2, 0, Math.PI * 2); targetCtx.fill();
+
+      // Label box popping in smoothly after pointer reaches it
+      if (boxP > 0.02) {
+        targetCtx.globalAlpha = sdk.clamp(boxP, 0, 1);
+        sdk.fillRR(targetCtx, bx + 4, by + 4, bw, bh, isPixel ? 0 : 7, "rgba(0,0,0,0.48)");
+        sdk.fillRR(targetCtx, bx, by, bw, bh, isPixel ? 0 : 7, "rgba(9,15,29,0.95)");
+        sdk.strokeRR(targetCtx, bx, by, bw, bh, isPixel ? 0 : 7, item.color, isPixel ? 3 : 2);
+        sdk.text(targetCtx, item.label, bx + bw / 2, by + bh / 2 + 0.5, 16.5, item.color, 800, "center", bw - 14);
+      }
+      targetCtx.restore();
+    }
+  }
+
   function drawFrame(t) {
     var styleId = resolveStyleId(state.cart, state.styleOverride);
     var theme = THEMES[styleId] || THEMES.flat;
-    var sdk = makeSDK(theme);
+    var calloutQueue = [];
+    var sdk = makeSDK(theme, calloutQueue);
     var info = getSceneAt(t);
     var sc = info.scene;
     var totalDur = getTotalDur();
@@ -1587,7 +1774,7 @@
       drawBgAndGrid(worldCtx, theme);
 
       worldCtx.save();
-      worldCtx.translate(360, 505);
+      worldCtx.translate(360, cam.focalY);
       worldCtx.scale(cam.zoom, cam.zoom);
       worldCtx.translate(-cam.x, -cam.y);
       try {
@@ -1619,27 +1806,32 @@
       }
 
       if (theme.scanlines) {
-        ctx.fillStyle = "rgba(0,0,0,0.12)";
+        ctx.fillStyle = "rgba(0,0,0,0.11)";
         for (var sy = 0; sy < 1280; sy += 4) ctx.fillRect(0, sy, 720, 1);
       }
 
-      var topGrad = ctx.createLinearGradient(0, 0, 0, 220);
-      topGrad.addColorStop(0, theme.isLight ? "rgba(246,241,229,0.92)" : "rgba(7,11,20,0.88)");
+      // Draw crisp, unclipped screen-space callouts AFTER camera zoom!
+      renderScreenCallouts(ctx, calloutQueue, cam, info.lt, theme, sdk);
+
+      // Top HUD (safe zone y=78..188)
+      var topGrad = ctx.createLinearGradient(0, 0, 0, 205);
+      topGrad.addColorStop(0, theme.isLight ? "rgba(246,241,229,0.94)" : "rgba(7,11,20,0.9)");
       topGrad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = topGrad;
-      ctx.fillRect(0, 0, 720, 220);
+      ctx.fillRect(0, 0, 720, 205);
 
       var speedTxt = sc.speedBadge || sc.tag;
-      sdk.badge(ctx, 166, 102, speedTxt, sc.color, "#0b1121", 14);
-      sdk.badge(ctx, 566, 102, "ZOOM " + cam.zoom.toFixed(1) + "× · " + (info.index + 1) + "/" + state.cart.scenes.length, "rgba(15,23,42,0.8)", "#e2e8f0", 12.5);
+      sdk.badge(ctx, 166, 98, speedTxt, sc.color, "#0b1121", 14);
+      sdk.badge(ctx, 566, 98, "ZOOM " + cam.zoom.toFixed(1) + "× · " + (info.index + 1) + "/" + state.cart.scenes.length, "rgba(15,23,42,0.85)", "#e2e8f0", 12.5);
 
       ctx.save();
       ctx.font = "900 28px " + theme.font;
       ctx.fillStyle = theme.titleColor;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(sc.title, 360, 158, 652);
+      ctx.fillText(sc.title, 360, 152, 652);
       ctx.restore();
 
+      // Subtitle box (y = 838..1016, safe above Reels/Shorts UI)
       var subY = 838, subH = 178;
       sdk.fillRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBg);
       sdk.strokeRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBorder, theme.id === "pixel8bit" ? 4 : 2);
@@ -1659,6 +1851,7 @@
       }
       ctx.restore();
 
+      // Progress bar (y = 1032)
       sdk.fillRR(ctx, 34, 1032, 652, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.24)");
       sdk.fillRR(ctx, 34, 1032, Math.max(8, 652 * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
 
@@ -1917,7 +2110,7 @@
   }
 
   // =========================================================================
-  // 9. FLIKI SCRIPT HELPER (safe ё & technical terms)
+  // 9. FLIKI SCRIPT HELPER
   // =========================================================================
   var FLIKI_REPLACEMENTS = [
     [/\bжестк/gi, "жёстк"],
@@ -1958,7 +2151,7 @@
   }
 
   // =========================================================================
-  // 10. UI RENDERING (safe DOM creation — zero innerHTML)
+  // 10. UI RENDERING (zero innerHTML)
   // =========================================================================
   function updateStyleInfo() {
     var sid = resolveStyleId(state.cart, state.styleOverride);
