@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio · v10.1 (Beat-Sync)</title>
+<title>Reels Studio · v10.2 (Insta Caption)</title>
 <style>
   :root {
     --bg: #070b14;
@@ -127,12 +127,24 @@
     max-height: 420px; overflow-y: auto;
   }
   .slider-row { display: grid; grid-template-columns: 120px 1fr 42px; gap: 8px; align-items: center; font-size: 12.5px; }
+  .ig-box {
+    background: #090f1d; border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .ig-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted);
+  }
+  textarea.ig-text {
+    min-height: 112px; max-height: 180px; font-size: 11.5px; line-height: 1.42;
+    color: var(--text); background: var(--panel); resize: vertical;
+  }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v10.1</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v10.2</span></div>
     <nav class="tabs" id="tabNav">
       <button class="tab-btn active" data-tab="player">Плеер</button>
       <button class="tab-btn" data-tab="cartridges">Ролики</button>
@@ -154,6 +166,17 @@
           <span id="timeLabel" style="font-size:12.5px; font-weight:700; color:var(--muted);">00:00 / 00:00</span>
         </div>
         <input type="range" id="scrubber" min="0" max="1000" value="0">
+        <div class="ig-box" id="igBoxWrap">
+          <div class="ig-head">
+            <span>Описание для Reels</span>
+            <div class="row" style="gap:4px;">
+              <button class="btn sm" id="btnIgBroad" type="button">Широко</button>
+              <button class="btn sm" id="btnIgCraft" type="button">Столярка</button>
+              <button class="btn sm primary" id="btnCopyIg" type="button">Копировать</button>
+            </div>
+          </div>
+          <textarea id="igCaption" class="ig-text" readonly></textarea>
+        </div>
       </div>
 
       <div class="card">
@@ -2111,7 +2134,8 @@
     lastRaf: 0,
     firedSfx: {},
     scriptFlikiMode: false,
-    subMode: "auto"
+    subMode: "auto",
+    igMode: "broad"
   };
 
   function getTotalDur() {
@@ -2643,10 +2667,54 @@
     });
   }
 
+  var BUILTIN_IG_CAPTIONS = {
+    pixelunseen_cnc_bit_burn_v2: {
+      broad: "Почему инструмент сгорает быстрее, чем успевает поработать? Показал физику перегрева и излома наглядно — без лишней теории.\n\nКогда подача слишком медленная, режущая кромка не снимает материал, а трёт его. Температура растёт, нагар забивает канавки, и хрупкий сплав просто не выдерживает.\n\nСохранёнка для тех, кто любит технику и физику. А какой узел разобрать следующим? Пиши в комментариях.\n\n#физика #инженерия #механика #технологии #reels",
+      craft: "Один неверный режим на ЧПУ — и твердосплавная фреза уходит в расход за минуты.\n\nМедленная подача, нагар в канавках, перегрев кромки — и в самый неподходящий момент срыв. В мастерской такое лечится только правильным балансом оборотов и подачи.\n\nСохраняй, чтобы не ловить брак на чистовом проходе. Как у тебя с ресурсом фрез?\n\n#чпуподереву #чпустанок #фрезеровкаподереву #столярнаямастерская #настройкачпу"
+    },
+    cnc_spindle_cutaway_v9: {
+      broad: "Что на самом деле происходит внутри высокооборотного шпинделя, когда он крутится на 18 000 об/мин?\n\nПыль в конусе, микробиение, перегрев или слишком глубокий шаг — и точность в сотки миллиметра превращается в брак.\n\nДелись с теми, кому заходят разрезы механизмов и инженерная логика.\n\n#инженерия #механика #физика #технологии #визуал",
+      craft: "Шпиндель и цанга не прощают мелочей: даже пылинка в конусе даёт биение на кромке.\n\nРазобрал главные причины сколов и слома фрез при работе по массиву — от грязи в посадке до перегруза по Z.\n\nСохраняй чек-лист перед следующей сменой инструмента.\n\n#чпуподереву #столярнаямастерская #фрезеровкаподереву #чпустанок #деревообработка"
+    },
+    demo_end_grain_iso: {
+      broad: "Почему одни поверхности служат годами, а другие убивают кромку за пару дней? Всё решают направление волокон и физика контакта.\n\nКогда волокна стоят вертикально, нагрузка распределяется иначе, чем при поперечном ударе.\n\nЗабирай в закладки, если любишь наглядные разборы.\n\n#физика #материалы #дизайн #инженерия #reels",
+      craft: "Торцевая доска бережёт заточку ножа не из-за маркетинга, а из-за геометрии волокон.\n\nКлинок раздвигает поры вместо того, чтобы рвать плотный слой поперёк.\n\nКак ухаживаешь за торцами в работе?\n\n#столярнаямастерская #разделочнаядоска #деревообработка #ручнаяработа #столярноедело"
+    }
+  };
+
+  function buildInstagramCaption(cart, mode) {
+    if (!cart) return "";
+    if (mode === "craft" && cart.instaCraft) return String(cart.instaCraft);
+    if (mode !== "craft" && cart.instaBroad) return String(cart.instaBroad);
+    var preset = BUILTIN_IG_CAPTIONS[cart.id];
+    if (preset) return mode === "craft" ? preset.craft : preset.broad;
+
+    var title = cart.title || "Технический разбор";
+    var points = (cart.scenes || []).slice(1, 4).map(function(s) { return "— " + s.title.toLowerCase(); }).join("\n");
+    if (mode === "craft") {
+      return title + " — разбор для тех, кто работает с материалом и станками.\n\n" +
+        (points ? points + "\n\n" : "") +
+        "Сохраняй, чтобы не ловить брак на чистовом проходе.\n\n#чпуподереву #столярнаямастерская #фрезеровкаподереву #чпустанок #деревообработка";
+    }
+    return title + " — наглядная физика процесса без скучной теории.\n\n" +
+      (points ? points + "\n\n" : "") +
+      "Забирай в сохранёнки, если интересны механика, процессы и разборы.\n\n#физика #инженерия #механика #технологии #reels";
+  }
+
+  function renderInstagramBox() {
+    var ta = document.getElementById("igCaption");
+    if (!ta) return;
+    ta.value = buildInstagramCaption(state.cart, state.igMode);
+    var bBroad = document.getElementById("btnIgBroad");
+    var bCraft = document.getElementById("btnIgCraft");
+    if (bBroad) bBroad.className = "btn sm" + (state.igMode === "broad" ? " primary" : "");
+    if (bCraft) bCraft.className = "btn sm" + (state.igMode === "craft" ? " primary" : "");
+  }
+
   function selectCartridge(cart) {
     stopPlayback();
     state.cart = cart; state.curTime = 0; state.firedSfx = {};
-    renderCartridgeList(); renderScriptTab(); drawFrame(0); updateTimeUI();
+    renderCartridgeList(); renderScriptTab(); renderInstagramBox(); drawFrame(0); updateTimeUI();
   }
 
   function switchTab(tabId) {
@@ -2760,6 +2828,29 @@
   bindVol("volVoice", "volVoiceVal", function(v) { if (voiceGain) voiceGain.gain.value = v; });
   bindVol("volSfx", "volSfxVal", function(v) { if (sfxGain) sfxGain.gain.value = v; });
   bindVol("volMusic", "volMusicVal", function(v) { if (musicGain) musicGain.gain.value = v; });
+
+  function copyTextSafe(txt, btn) {
+    function ok() {
+      if (!btn) return;
+      var prev = btn.textContent;
+      btn.textContent = "✓ Готово";
+      setTimeout(function() { btn.textContent = prev; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(ok).catch(function() {
+        var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); ok(); } catch(e) {} document.body.removeChild(ta);
+      });
+    } else {
+      var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch(e) {} document.body.removeChild(ta);
+    }
+  }
+  document.getElementById("btnIgBroad").addEventListener("click", function() { state.igMode = "broad"; renderInstagramBox(); });
+  document.getElementById("btnIgCraft").addEventListener("click", function() { state.igMode = "craft"; renderInstagramBox(); });
+  document.getElementById("btnCopyIg").addEventListener("click", function() {
+    copyTextSafe(document.getElementById("igCaption").value, document.getElementById("btnCopyIg"));
+  });
 
   loadStoredCartridges();
   initSfxGrid();
