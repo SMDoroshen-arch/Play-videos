@@ -4,18 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
-<title>3D CNC Spindle Test · Three.js</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Reels Studio · v9</title>
 <style>
   :root {
     --bg: #070b14;
     --panel: #0d1424;
     --panel2: #141e33;
-    --border: rgba(148,163,184,0.16);
+    --border: rgba(148,163,184,0.14);
     --text: #f1f5f9;
     --muted: #8b9bb4;
     --accent: #38bdf8;
+    --accent2: #facc15;
     --ok: #22c55e;
-    --warn: #facc15;
     --err: #ef4444;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -26,26 +27,47 @@
     min-height: 100vh;
   }
   .app {
-    max-width: 980px; margin: 0 auto; padding: 10px;
+    max-width: 1040px; margin: 0 auto; padding: 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  header.topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+  .brand-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+  }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tab-btn {
+    background: transparent; color: var(--muted);
+    border: 1px solid transparent; border-radius: 8px;
+    padding: 6px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    transition: 0.15s;
+  }
+  .tab-btn.active { background: var(--accent); color: #07101f; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  .player-grid {
     display: grid; grid-template-columns: minmax(270px, 380px) 1fr;
     gap: 12px; align-items: start;
   }
-  @media (max-width: 780px) { .app { grid-template-columns: 1fr; } }
+  @media (max-width: 780px) { .player-grid { grid-template-columns: 1fr; } }
 
   .card {
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 14px; padding: 12px;
     display: flex; flex-direction: column; gap: 12px;
   }
-  .stage-box {
-    position: relative; width: 100%; max-width: 360px;
-    aspect-ratio: 9 / 16; margin: 0 auto;
-    border-radius: 12px; overflow: hidden;
-    background: #060a14; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
-  }
-  canvas#composite {
-    width: 100%; height: 100%; display: block;
-    touch-action: none;
+  canvas#stage {
+    width: 100%; max-width: 360px; aspect-ratio: 9 / 16;
+    border-radius: 10px; background: #090f1d;
+    display: block; margin: 0 auto;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5);
   }
   .lbl {
     font-size: 10.5px; font-weight: 800; text-transform: uppercase;
@@ -62,640 +84,2176 @@
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn.primary { background: var(--accent); color: #07101f; border-color: var(--accent); }
   .btn.ok { background: var(--ok); color: #07101f; border-color: var(--ok); }
-  .btn.danger { background: rgba(239,68,68,0.16); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+  .btn.warn { background: var(--accent2); color: #0b1121; border-color: var(--accent2); }
+  .btn.danger { background: rgba(239,68,68,0.14); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+  .btn.sm { padding: 5px 9px; font-size: 11.5px; }
   .pill {
-    padding: 6px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    padding: 5px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
     background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
     cursor: pointer;
   }
-  .pill.active { background: rgba(56,189,248,0.2); color: #bae6fd; border-color: var(--accent); }
+  .pill.active { background: rgba(56,189,248,0.18); color: #bae6fd; border-color: var(--accent); }
+
   input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  select, textarea {
+    width: 100%; background: #090f1d; color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; font-size: 12.5px; font-family: inherit;
+  }
+  textarea.code-in {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    min-height: 200px; font-size: 12px; line-height: 1.45;
+  }
   .status {
     font-size: 11.5px; color: var(--muted);
     background: #090f1d; border: 1px solid var(--border);
     border-radius: 8px; padding: 7px 9px;
   }
-  .status.ok { color: #86efac; border-color: rgba(34,197,94,0.4); }
-  .status.err { color: #fca5a5; border-color: rgba(239,68,68,0.45); }
+  .status.ok { color: #86efac; border-color: rgba(34,197,94,0.38); }
+  .status.err { color: #fca5a5; border-color: rgba(239,68,68,0.42); }
+
+  .cart-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .cart-item {
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cart-item.active { border-color: var(--accent); }
+  .cart-meta { font-size: 11.5px; color: var(--muted); }
+  .sfx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+  .script-box {
+    white-space: pre-wrap; background: #090f1d; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; font-size: 13.5px; line-height: 1.5;
+    max-height: 420px; overflow-y: auto;
+  }
+  .slider-row { display: grid; grid-template-columns: 120px 1fr 42px; gap: 8px; align-items: center; font-size: 12.5px; }
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="card">
-    <div class="stage-box">
-      <canvas id="composite" width="720" height="1280"></canvas>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9</span></div>
+    <nav class="tabs" id="tabNav">
+      <button class="tab-btn active" data-tab="player">Плеер</button>
+      <button class="tab-btn" data-tab="cartridges">Ролики</button>
+      <button class="tab-btn" data-tab="script">Диктор</button>
+      <button class="tab-btn" data-tab="sfx">Звук</button>
+    </nav>
+  </header>
+
+  <!-- PLAYER -->
+  <section class="pane active" id="pane-player">
+    <div class="player-grid">
+      <div class="card">
+        <canvas id="stage" width="720" height="1280"></canvas>
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <button class="btn primary" id="btnPlay">▶ Старт</button>
+            <button class="btn" id="btnRestart">↺</button>
+          </div>
+          <span id="timeLabel" style="font-size:12.5px; font-weight:700; color:var(--muted);">00:00 / 00:00</span>
+        </div>
+        <input type="range" id="scrubber" min="0" max="1000" value="0">
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="lbl">Стиль</div>
+          <div class="row" id="stylePills">
+            <button class="pill active" data-style="auto">Авто</button>
+            <button class="pill" data-style="pixel8bit">8-Bit</button>
+            <button class="pill" data-style="blueprint">Blueprint</button>
+            <button class="pill" data-style="isometric">2.5D</button>
+            <button class="pill" data-style="gost">ГОСТ</button>
+            <button class="pill" data-style="industrial">Industrial</button>
+            <button class="pill" data-style="kraft">Kraft</button>
+            <button class="pill" data-style="cyber">Cyber</button>
+            <button class="pill" data-style="editorial">Editorial</button>
+            <button class="pill" data-style="flat">Flat</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="lbl">Музыка (0% авторских прав)</div>
+          <div class="row">
+            <select id="musicSelect" style="flex:1; min-width:170px;">
+              <option value="auto">Авто (своя под каждый стиль)</option>
+              <option value="chiptune">8-Bit · Chiptune</option>
+              <option value="tech">Blueprint · Tech Rhythm</option>
+              <option value="iso_groove">2.5D · Isometric Groove</option>
+              <option value="gost_retro">ГОСТ · Научпоп</option>
+              <option value="industrial_beat">Industrial · Heavy Drive</option>
+              <option value="lofi_wood">Kraft · Lo-Fi Столярка</option>
+              <option value="cyber_synth">Cyber · Synthwave</option>
+              <option value="minimal_doc">Editorial · Documentary</option>
+              <option value="science">Flat · Science Pulse</option>
+              <option value="ambient">Ambient Space (бонус)</option>
+              <option value="none">Без музыки</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="lbl">Озвучка</div>
+          <div class="row">
+            <label class="btn" style="cursor:pointer;">
+              🎤 MP3 / WAV
+              <input type="file" id="voiceInput" accept="audio/*" style="display:none;">
+            </label>
+            <button class="btn danger sm" id="btnClearVoice" style="display:none;">✕</button>
+            <span id="voiceInfo" style="font-size:12px; color:var(--muted);">Не загружена</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="lbl">Темп</div>
+          <div class="row" id="tempoPills">
+            <button class="pill active" data-tempo="1">1.0×</button>
+            <button class="pill" data-tempo="1.2">1.2×</button>
+            <button class="pill" data-tempo="1.4">1.4×</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="lbl">Экспорт 9:16</div>
+          <div class="row">
+            <button class="btn ok" id="btnExport">⬇ Скачать видео</button>
+            <button class="btn danger" id="btnCancelExport" style="display:none;">⏹ Стоп</button>
+          </div>
+          <div id="exportStatus" class="status" style="margin-top:6px;">Готов к записи</div>
+        </div>
+      </div>
     </div>
-    <div class="row" style="justify-content:space-between;">
+  </section>
+
+  <!-- CARTRIDGES -->
+  <section class="pane" id="pane-cartridges">
+    <div class="card" style="margin-bottom:10px;">
+      <div class="lbl">Ролики</div>
+      <div class="cart-list" id="cartList"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Добавить JS-картридж</div>
+      <textarea id="cartInput" class="code-in" placeholder="return { id: '...', style: 'pixel8bit', scenes: [...] };"></textarea>
       <div class="row">
-        <button class="btn primary" id="btnPlay">▶ Старт</button>
-        <button class="btn" id="btnRestart">↺</button>
+        <button class="btn primary" id="btnAddCart">Загрузить</button>
+        <button class="btn" id="btnClearInput">Очистить</button>
       </div>
-      <span id="timeLabel" style="font-size:12.5px; font-weight:700; color:var(--muted);">00:00 / 00:36</span>
+      <div id="cartStatus" class="status">Вставь код картриджа</div>
     </div>
-    <input type="range" id="scrubber" min="0" max="1000" value="0">
-  </div>
+  </section>
 
-  <div class="card">
-    <div>
-      <div class="lbl">3D Стиль рендера</div>
-      <div class="row" id="stylePills">
-        <button class="pill active" data-style="studio">✨ Studio 3D (Металл)</button>
-        <button class="pill" data-style="pixel3d">👾 8-Bit 3D (Пиксель)</button>
-        <button class="pill" data-style="blueprint3d">📐 Blueprint 3D</button>
-        <button class="pill" data-style="cyber3d">⚡ Cyber 3D</button>
+  <!-- SCRIPT -->
+  <section class="pane" id="pane-script">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div class="lbl" style="margin:0;">Текст озвучки</div>
+        <div class="row">
+          <button class="btn sm primary" id="btnScriptRaw">Обычный</button>
+          <button class="btn sm" id="btnScriptFliki">Под Fliki (ё)</button>
+          <button class="btn sm primary" id="btnCopyScript">Копировать</button>
+        </div>
       </div>
+      <div id="scriptStats" style="font-size:11.5px; color:var(--muted);"></div>
+      <div id="scriptBox" class="script-box"></div>
     </div>
+  </section>
 
-    <div>
-      <div class="lbl">Камера</div>
-      <div class="row" id="camPills">
-        <button class="pill active" data-cam="auto">🎥 Авто-облёт (Reels)</button>
-        <button class="pill" data-cam="free">👆 Вращать пальцем</button>
+  <!-- AUDIO / SFX -->
+  <section class="pane" id="pane-sfx">
+    <div class="card" style="margin-bottom:10px;">
+      <div class="lbl">Громкость</div>
+      <div class="slider-row">
+        <label for="volVoice">Озвучка</label>
+        <input type="range" id="volVoice" min="0" max="150" value="100">
+        <span id="volVoiceVal">100%</span>
+      </div>
+      <div class="slider-row">
+        <label for="volSfx">Эффекты</label>
+        <input type="range" id="volSfx" min="0" max="150" value="75">
+        <span id="volSfxVal">75%</span>
+      </div>
+      <div class="slider-row">
+        <label for="volMusic">Музыка</label>
+        <input type="range" id="volMusic" min="0" max="100" value="32">
+        <span id="volMusicVal">32%</span>
       </div>
     </div>
-
-    <div>
-      <div class="lbl">Тест экспорта 9:16</div>
-      <div class="row">
-        <button class="btn ok" id="btnExport">⬇ Записать 3D видео</button>
-        <button class="btn danger" id="btnCancel" style="display:none;">⏹ Стоп</button>
-      </div>
-      <div id="statusLine" class="status" style="margin-top:6px;">Загрузка 3D-движка Three.js...</div>
+    <div class="card">
+      <div class="lbl">44 адаптивных SFX (подстраиваются под активный стиль)</div>
+      <div class="sfx-grid" id="sfxGrid"></div>
     </div>
-  </div>
+  </section>
 </div>
 
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+<script>
+(function(){
+  "use strict";
 
-const statusEl = document.getElementById('statusLine');
-function setStatus(msg, cls = '') {
-  statusEl.textContent = msg;
-  statusEl.className = 'status' + (cls ? ' ' + cls : '');
-}
-
-// =========================================================================
-// 1. RENDERERS: Offscreen WebGL (Three.js) -> Composite 720x1280 2D Canvas
-// =========================================================================
-const W = 720, H = 1280;
-const compCanvas = document.getElementById('composite');
-const compCtx = compCanvas.getContext('2d');
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
-renderer.setSize(W, H, false);
-renderer.setPixelRatio(1);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x090f1d);
-
-const camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 100);
-camera.position.set(0, 1.2, 11.5);
-
-// =========================================================================
-// 2. STUDIO LIGHTING (Key + Rim + Warm Copper Interior + Hemisphere)
-// =========================================================================
-const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.9);
-scene.add(hemiLight);
-
-const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
-keyLight.position.set(5, 8, 7);
-scene.add(keyLight);
-
-const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.6);
-rimLight.position.set(-6, 3, -5);
-scene.add(rimLight);
-
-const warmLight = new THREE.PointLight(0xf59e0b, 2.2, 8);
-warmLight.position.set(0, 1.2, 1.2);
-scene.add(warmLight);
-
-// =========================================================================
-// 3. PROCEDURAL WOOD TEXTURE (Oak)
-// =========================================================================
-function makeWoodTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const g = c.getContext('2d');
-  g.fillStyle = '#9a6232';
-  g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 64; i++) {
-    g.fillStyle = i % 2 === 0 ? 'rgba(74,40,14,0.35)' : 'rgba(220,165,105,0.22)';
-    g.fillRect(0, i * 8, 512, 3 + (i % 3));
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  return tex;
-}
-
-// =========================================================================
-// 4. MATERIALS (Dynamic per 3D Style)
-// =========================================================================
-const matAlum = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25, side: THREE.DoubleSide });
-const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.35, side: THREE.DoubleSide });
-const matChrome = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.12 });
-const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.88, roughness: 0.28 });
-const matBronze = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.75, roughness: 0.35 });
-const matCoolant = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 });
-const matWood = new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.72, metalness: 0.05 });
-const matBit = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.92, roughness: 0.18, emissive: 0x000000 });
-const matDust = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xef4444, emissiveIntensity: 0.9 });
-
-const allMeshes = [];
-function track(mesh) { allMeshes.push(mesh); return mesh; }
-
-// =========================================================================
-// 5. BUILD 3D CNC SPINDLE CUTAWAY ASSEMBLY
-// =========================================================================
-const root = new THREE.Group();
-scene.add(root);
-
-// Grid floor for spatial grounding
-const grid = new THREE.GridHelper(18, 24, 0x38bdf8, 0x1e293b);
-grid.position.y = -3.35;
-scene.add(grid);
-
-// 5.1 Sliced Outer Spindle Housing (240 deg arc -> front 120 deg cutaway!)
-const cutStart = Math.PI * 0.35;
-const cutLen = Math.PI * 1.3;
-const housingOuter = track(new THREE.Mesh(
-  new THREE.CylinderGeometry(1.45, 1.45, 4.2, 40, 1, true, cutStart, cutLen),
-  matAlum
-));
-housingOuter.position.y = 1.6;
-root.add(housingOuter);
-
-const housingInner = track(new THREE.Mesh(
-  new THREE.CylinderGeometry(1.22, 1.22, 4.2, 40, 1, true, cutStart, cutLen),
-  matDarkMetal
-));
-housingInner.position.y = 1.6;
-root.add(housingInner);
-
-// Top & bottom housing caps
-const topCap = track(new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.52, 0.35, 36), matDarkMetal));
-topCap.position.y = 3.85;
-root.add(topCap);
-
-// Water-cooling spiral tubes inside the jacket
-const coolGroup = new THREE.Group();
-for (let i = 0; i < 4; i++) {
-  const ring = track(new THREE.Mesh(
-    new THREE.TorusGeometry(1.33, 0.06, 12, 32, cutLen),
-    matCoolant
-  ));
-  ring.rotation.x = Math.PI / 2;
-  ring.rotation.z = -cutStart + Math.PI / 2;
-  ring.position.y = 0.4 + i * 0.85;
-  coolGroup.add(ring);
-}
-root.add(coolGroup);
-
-// 5.2 Copper Stator Windings (240 deg cutaway coils)
-for (let i = 0; i < 6; i++) {
-  const coil = track(new THREE.Mesh(
-    new THREE.CylinderGeometry(1.08, 1.08, 0.24, 32, 1, false, cutStart + 0.08, cutLen - 0.16),
-    matCopper
-  ));
-  coil.position.y = 0.65 + i * 0.36;
-  root.add(coil);
-}
-
-// 5.3 Spinning Rotor Shaft (M3 clockwise)
-const rotorGroup = new THREE.Group();
-root.add(rotorGroup);
-
-const shaft = track(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 4.6, 24), matChrome));
-shaft.position.y = 1.45;
-rotorGroup.add(shaft);
-
-// Rotor longitudinal flutes so rotation is unmistakable
-for (let i = 0; i < 6; i++) {
-  const a = (i / 6) * Math.PI * 2;
-  const bar = track(new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 0.08), matDarkMetal));
-  bar.position.set(Math.cos(a) * 0.42, 1.55, Math.sin(a) * 0.42);
-  rotorGroup.add(bar);
-}
-
-// 5.4 REAL 3D BALL BEARINGS (Upper + Lower Duplex Pair!)
-const bearingCages = [];
-function createBearing3D(yPos) {
-  const bGroup = new THREE.Group();
-  bGroup.position.y = yPos;
-
-  // Outer race (cutaway)
-  const outerRace = track(new THREE.Mesh(
-    new THREE.CylinderGeometry(1.16, 1.16, 0.36, 32, 1, true, cutStart, cutLen),
-    matDarkMetal
-  ));
-  bGroup.add(outerRace);
-
-  // Inner race (full ring)
-  const innerRace = track(new THREE.Mesh(
-    new THREE.CylinderGeometry(0.56, 0.56, 0.32, 28),
-    matChrome
-  ));
-  bGroup.add(innerRace);
-
-  // Orbiting cage + 10 real 3D steel balls!
-  const cage = new THREE.Group();
-  const cageRing = track(new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.045, 10, 32), matBronze));
-  cageRing.rotation.x = Math.PI / 2;
-  cage.add(cageRing);
-
-  const ballGeo = new THREE.SphereGeometry(0.16, 16, 16);
-  for (let i = 0; i < 10; i++) {
-    const ang = (i / 10) * Math.PI * 2;
-    const ball = track(new THREE.Mesh(ballGeo, matChrome));
-    ball.position.set(Math.cos(ang) * 0.86, 0, Math.sin(ang) * 0.86);
-    cage.add(ball);
-  }
-  bGroup.add(cage);
-  bearingCages.push(cage);
-  root.add(bGroup);
-}
-createBearing3D(3.15);  // Upper bearing
-createBearing3D(-0.12); // Lower duplex bearing #1
-createBearing3D(-0.54); // Lower duplex bearing #2
-
-// 5.5 Spindle Nose, Hex Nut & ER Collet (Cutaway)
-const nose = track(new THREE.Mesh(
-  new THREE.CylinderGeometry(0.74, 0.68, 0.65, 24, 1, true, cutStart, cutLen),
-  matAlum
-));
-nose.position.y = -1.02;
-root.add(nose);
-
-const hexNut = track(new THREE.Mesh(
-  new THREE.CylinderGeometry(0.82, 0.82, 0.55, 6),
-  matDarkMetal
-));
-hexNut.position.y = -1.42;
-// Cutaway look: slightly transparent or half-open ring? Keep solid hex nut rotating with shaft!
-rotorGroup.add(hexNut);
-
-// Wobble pivot for ER Collet + Endmill
-const bitPivot = new THREE.Group();
-bitPivot.position.y = -1.25;
-root.add(bitPivot);
-
-const collet = track(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 0.72, 20), matChrome));
-collet.position.y = -0.1;
-bitPivot.add(collet);
-
-// Dust specks trapped on collet taper (visible in "dust" & "wobble" scenes)
-const dustGroup = new THREE.Group();
-for (let i = 0; i < 5; i++) {
-  const speck = track(new THREE.Mesh(new THREE.DodecahedronGeometry(0.065), matDust));
-  speck.position.set(0.38, -0.05 + i * 0.08, 0.16);
-  dustGroup.add(speck);
-}
-bitPivot.add(dustGroup);
-
-// 5.6 3D Helical Spiral Carbide Endmill
-const bitSpinGroup = new THREE.Group();
-bitPivot.add(bitSpinGroup);
-
-const bitShank = track(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.9, 20), matBit));
-bitShank.position.y = -1.35;
-bitSpinGroup.add(bitShank);
-
-// Real 3D helical flute ribbons wrapped around the endmill!
-for (let strand = 0; strand < 2; strand++) {
-  const pts = [];
-  for (let k = 0; k <= 28; k++) {
-    const frac = k / 28;
-    const ang = frac * Math.PI * 3.5 + strand * Math.PI;
-    pts.push(new THREE.Vector3(Math.cos(ang) * 0.215, -2.28 + frac * 1.35, Math.sin(ang) * 0.215));
-  }
-  const curve = new THREE.CatmullRomCurve3(pts);
-  const flute = track(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.042, 8, false), matDarkMetal));
-  bitSpinGroup.add(flute);
-}
-
-// 5.7 3D Oak Wood Workpiece with Milled Slot
-const woodGroup = new THREE.Group();
-woodGroup.position.y = -2.75;
-root.add(woodGroup);
-
-const woodLeft = track(new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 2.4), matWood));
-woodLeft.position.set(-1.6, 0, 0);
-woodGroup.add(woodLeft);
-
-const woodRight = track(new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 2.4), matWood));
-woodRight.position.set(1.6, 0, 0);
-woodGroup.add(woodRight);
-
-const woodBottom = track(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 2.4), matWood));
-woodBottom.position.set(0, -0.275, 0);
-woodGroup.add(woodBottom);
-
-// 3D Flying Wood Chips
-const chips = [];
-const chipGeo = new THREE.BoxGeometry(0.11, 0.06, 0.09);
-const chipMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.8 });
-for (let i = 0; i < 18; i++) {
-  const m = new THREE.Mesh(chipGeo, chipMat);
-  m.userData = { phase: i / 18, dir: (i % 2 === 0 ? 1 : -1), zDir: (Math.random() - 0.5) * 1.4 };
-  root.add(m);
-  chips.push(m);
-}
-
-// =========================================================================
-// 6. SCENES & 3D CAMERA TIMELINE (36 sec demo)
-// =========================================================================
-const SCENES = [
-  {
-    title: "3D Разрез шпинделя ЧПУ", tag: "3D X-RAY", color: "#38bdf8", dur: 9, mode: "xray",
-    camPos: [2.8, 2.2, 9.6], lookAt: [0, 0.9, 0],
-    sub: "Настоящее 3D в браузере: камера облетает шпиндель под углом, видны глубина стенок, обмотки и 3D-подшипники."
-  },
-  {
-    title: "Работа дуплекс-подшипников", tag: "ZOOM · 3D", color: "#facc15", dur: 9, mode: "bearings",
-    camPos: [-2.2, 0.3, 4.3], lookAt: [0, -0.3, 0],
-    sub: "Шарики подшипников катятся по кругу со скоростью 0.42 от оборотов ротора, удерживая радиальную нагрузку."
-  },
-  {
-    title: "Биение цанги в замедлении", tag: "SLOW 30X", color: "#ef4444", dur: 9, mode: "wobble",
-    camPos: [2.1, -1.3, 4.4], lookAt: [0, -1.6, 0],
-    sub: "Пыль в конусе даёт перекос цанги — в 3D сразу виден конус биения и удар одной кромкой по дереву."
-  },
-  {
-    title: "Чистый рез и отвод стружки", tag: "НОРМА", color: "#22c55e", dur: 9, mode: "clean",
-    camPos: [-1.8, -1.6, 4.8], lookAt: [0, -2.1, 0],
-    sub: "Синхронная спираль фрезы выбрасывает 3D-стружку вверх из паза, унося тепло из зоны реза."
-  }
-];
-const TOTAL_DUR = SCENES.reduce((a, s) => a + s.dur, 0);
-
-// =========================================================================
-// 7. STATE, 3D STYLES & TOUCH ORBIT
-// =========================================================================
-let styleMode = 'studio';
-let camMode = 'auto';
-let playing = false;
-let curTime = 0;
-let lastTs = 0;
-let freeYaw = 0.35, freePitch = 0.18, freeDist = 9.5;
-let dragging = false, lastPX = 0, lastPY = 0;
-
-function apply3DStyle(mode) {
-  styleMode = mode;
-  const isWire = (mode === 'blueprint3d');
-  allMeshes.forEach(m => { if (m.material) m.material.wireframe = isWire; });
-
-  if (mode === 'blueprint3d') {
-    scene.background.setHex(0x061830);
-    matAlum.color.setHex(0x38bdf8); matCopper.color.setHex(0x7dd3fc);
-    rimLight.color.setHex(0x38bdf8); rimLight.intensity = 2.2;
-  } else if (mode === 'cyber3d') {
-    scene.background.setHex(0x090414);
-    matAlum.color.setHex(0x4c1d95); matCopper.color.setHex(0xd946ef);
-    rimLight.color.setHex(0x22d3ee); rimLight.intensity = 3.0;
-  } else {
-    scene.background.setHex(0x090f1d);
-    matAlum.color.setHex(0x94a3b8); matCopper.color.setHex(0xd97706);
-    rimLight.color.setHex(0x38bdf8); rimLight.intensity = 1.6;
-  }
-}
-
-compCanvas.addEventListener('pointerdown', e => {
-  if (camMode !== 'free') return;
-  dragging = true; lastPX = e.clientX; lastPY = e.clientY;
-});
-window.addEventListener('pointermove', e => {
-  if (!dragging) return;
-  freeYaw -= (e.clientX - lastPX) * 0.01;
-  freePitch = Math.max(-0.8, Math.min(0.9, freePitch + (e.clientY - lastPY) * 0.008));
-  lastPX = e.clientX; lastPY = e.clientY;
-});
-window.addEventListener('pointerup', () => { dragging = false; });
-
-function getSceneAt(t) {
-  let acc = 0;
-  for (let i = 0; i < SCENES.length; i++) {
-    const d = SCENES[i].dur;
-    if (t < acc + d || i === SCENES.length - 1) {
-      return { index: i, scene: SCENES[i], prev: i > 0 ? SCENES[i - 1] : null, lt: Math.max(0, t - acc) };
+  // =========================================================================
+  // 1. 9 ADAPTIVE VISUAL STYLES (each with palette, soundProfile & defaultMusic)
+  // =========================================================================
+  var THEMES = {
+    pixel8bit: {
+      id: "pixel8bit", name: "8-Bit Pixel", soundProfile: "chiptune", defaultMusic: "chiptune",
+      bgTop: "#0e1526", bgBot: "#080c17", gridColor: "rgba(56,189,248,0.12)", gridStep: 28,
+      stageBg: "#11192c", stageBorder: "#facc15", stageRadius: 0, cardBg: "#17223a", cardRadius: 0,
+      titleColor: "#fde047", subTitleColor: "#93c5fd", subBoxBg: "rgba(11,17,33,0.93)", subBoxBorder: "#facc15", subTextColor: "#f8fafc",
+      font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', pixelScale: 0.48, scanlines: true, hatch: false, hazard: false, isLight: false,
+      palette: {
+        metalShadow: "#1e293b", metalDark: "#334155", metalMid: "#64748b", metalLight: "#cbd5e1", metalSpec: "#f8fafc",
+        copperDark: "#92400e", copper: "#d97706", copperHi: "#fcd34d",
+        woodHi: "#d99b5e", woodTop: "#b77942", woodBody: "#854d27", woodDark: "#522d12", woodGrain: "#4a270e",
+        accent: "#38bdf8", danger: "#ef4444", ok: "#22c55e", warn: "#facc15", ink: "#090f1d"
+      }
+    },
+    blueprint: {
+      id: "blueprint", name: "Bold Blueprint", soundProfile: "mech", defaultMusic: "tech",
+      bgTop: "#071d38", bgBot: "#051326", gridColor: "rgba(56,189,248,0.16)", gridStep: 32,
+      stageBg: "rgba(6,24,48,0.86)", stageBorder: "#38bdf8", stageRadius: 6, cardBg: "rgba(8,28,54,0.88)", cardRadius: 6,
+      titleColor: "#e0f2fe", subTitleColor: "#7dd3fc", subBoxBg: "rgba(5,18,36,0.93)", subBoxBorder: "#38bdf8", subTextColor: "#f0f9ff",
+      font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', pixelScale: 1, scanlines: false, hatch: false, hazard: false, isLight: false,
+      palette: {
+        metalShadow: "#061b33", metalDark: "#0c2d52", metalMid: "#1e4b7a", metalLight: "#7dd3fc", metalSpec: "#e0f2fe",
+        copperDark: "#0369a1", copper: "#0ea5e9", copperHi: "#bae6fd",
+        woodHi: "#22d3ee", woodTop: "#164e63", woodBody: "#0e3a4d", woodDark: "#082533", woodGrain: "#38bdf8",
+        accent: "#38bdf8", danger: "#fb7185", ok: "#4ade80", warn: "#fde047", ink: "#38bdf8"
+      }
+    },
+    isometric: {
+      id: "isometric", name: "Изометрия 2.5D", soundProfile: "wood", defaultMusic: "iso_groove",
+      bgTop: "#14111d", bgBot: "#0b0912", gridColor: "rgba(250,204,21,0.08)", gridStep: 40,
+      stageBg: "rgba(22,19,32,0.84)", stageBorder: "rgba(251,191,36,0.45)", stageRadius: 16, cardBg: "rgba(26,22,38,0.88)", cardRadius: 12,
+      titleColor: "#fef3c7", subTitleColor: "#d6d3d1", subBoxBg: "rgba(18,15,28,0.93)", subBoxBorder: "rgba(251,191,36,0.55)", subTextColor: "#fffbeb",
+      font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', pixelScale: 1, scanlines: false, hatch: false, hazard: false, isLight: false,
+      palette: {
+        metalShadow: "#27272a", metalDark: "#3f3f46", metalMid: "#71717a", metalLight: "#e4e4e7", metalSpec: "#ffffff",
+        copperDark: "#92400e", copper: "#d97706", copperHi: "#fde68a",
+        woodHi: "#e8b987", woodTop: "#d49b66", woodBody: "#9a6232", woodDark: "#5e3818", woodGrain: "#4a2a0f",
+        accent: "#fbbf24", danger: "#ef4444", ok: "#22c55e", warn: "#facc15", ink: "#181224"
+      }
+    },
+    gost: {
+      id: "gost", name: "ГОСТ / Учебник", soundProfile: "mech", defaultMusic: "gost_retro",
+      bgTop: "#f3ecd8", bgBot: "#e5dcc2", gridColor: "rgba(30,41,59,0.1)", gridStep: 28,
+      stageBg: "#faf6ea", stageBorder: "#1e293b", stageRadius: 2, cardBg: "#f5efe0", cardRadius: 2,
+      titleColor: "#0f172a", subTitleColor: "#334155", subBoxBg: "rgba(250,246,234,0.96)", subBoxBorder: "#1e293b", subTextColor: "#0f172a",
+      font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', pixelScale: 1, scanlines: false, hatch: true, hazard: false, isLight: true,
+      palette: {
+        metalShadow: "#334155", metalDark: "#475569", metalMid: "#94a3b8", metalLight: "#e2e8f0", metalSpec: "#ffffff",
+        copperDark: "#9a3412", copper: "#c2410c", copperHi: "#fdba74",
+        woodHi: "#ddb892", woodTop: "#c89f74", woodBody: "#a67c52", woodDark: "#7f5539", woodGrain: "#582f0e",
+        accent: "#1d4ed8", danger: "#b91c1c", ok: "#15803d", warn: "#b45309", ink: "#0f172a"
+      }
+    },
+    industrial: {
+      id: "industrial", name: "Industrial / Carbon", soundProfile: "heavy", defaultMusic: "industrial_beat",
+      bgTop: "#141619", bgBot: "#0a0b0d", gridColor: "rgba(250,204,21,0.09)", gridStep: 36,
+      stageBg: "#181b20", stageBorder: "#facc15", stageRadius: 4, cardBg: "#1e2229", cardRadius: 4,
+      titleColor: "#facc15", subTitleColor: "#9ca3af", subBoxBg: "rgba(15,17,21,0.95)", subBoxBorder: "#facc15", subTextColor: "#f8fafc",
+      font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', pixelScale: 1, scanlines: false, hatch: false, hazard: true, isLight: false,
+      palette: {
+        metalShadow: "#111317", metalDark: "#272b33", metalMid: "#4b5563", metalLight: "#9ca3af", metalSpec: "#f3f4f6",
+        copperDark: "#9a3412", copper: "#ea580c", copperHi: "#fb923c",
+        woodHi: "#c2854c", woodTop: "#9a6232", woodBody: "#6e411d", woodDark: "#42240e", woodGrain: "#2e1808",
+        accent: "#facc15", danger: "#ef4444", ok: "#22c55e", warn: "#f97316", ink: "#07080a"
+      }
+    },
+    kraft: {
+      id: "kraft", name: "Warm Kraft (Столярка)", soundProfile: "wood", defaultMusic: "lofi_wood",
+      bgTop: "#241911", bgBot: "#140d08", gridColor: "rgba(217,157,98,0.09)", gridStep: 40,
+      stageBg: "#1c130c", stageBorder: "#d99d62", stageRadius: 12, cardBg: "#261a11", cardRadius: 10,
+      titleColor: "#fde68a", subTitleColor: "#d6b899", subBoxBg: "rgba(24,16,10,0.94)", subBoxBorder: "#d99d62", subTextColor: "#fef3c7",
+      font: 'Georgia, "Times New Roman", serif', pixelScale: 1, scanlines: false, hatch: false, hazard: false, isLight: false,
+      palette: {
+        metalShadow: "#29201a", metalDark: "#44362c", metalMid: "#786354", metalLight: "#d6c4b5", metalSpec: "#fff7ed",
+        copperDark: "#78350f", copper: "#b45309", copperHi: "#fbbf24",
+        woodHi: "#e6b88a", woodTop: "#c8905a", woodBody: "#8f592c", woodDark: "#543114", woodGrain: "#3d210b",
+        accent: "#f59e0b", danger: "#dc2626", ok: "#4ade80", warn: "#fbbf24", ink: "#120b06"
+      }
+    },
+    cyber: {
+      id: "cyber", name: "Cyber X-Ray", soundProfile: "heavy", defaultMusic: "cyber_synth",
+      bgTop: "#090414", bgBot: "#04020a", gridColor: "rgba(217,70,239,0.12)", gridStep: 32,
+      stageBg: "#0a0518", stageBorder: "#22d3ee", stageRadius: 6, cardBg: "#120826", cardRadius: 6,
+      titleColor: "#22d3ee", subTitleColor: "#e879f9", subBoxBg: "rgba(8,4,18,0.94)", subBoxBorder: "#e879f9", subTextColor: "#f0fdfa",
+      font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', pixelScale: 1, scanlines: true, hatch: false, hazard: false, isLight: false,
+      palette: {
+        metalShadow: "#130b29", metalDark: "#25144d", metalMid: "#4c1d95", metalLight: "#22d3ee", metalSpec: "#ecfeff",
+        copperDark: "#86198f", copper: "#d946ef", copperHi: "#f5d0fe",
+        woodHi: "#38bdf8", woodTop: "#0284c7", woodBody: "#075985", woodDark: "#0c4a6e", woodGrain: "#22d3ee",
+        accent: "#22d3ee", danger: "#f43f5e", ok: "#34d399", warn: "#e879f9", ink: "#05020d"
+      }
+    },
+    editorial: {
+      id: "editorial", name: "Editorial / Vox", soundProfile: "mech", defaultMusic: "minimal_doc",
+      bgTop: "#f6f1e5", bgBot: "#eae2d0", gridColor: "rgba(15,23,42,0.08)", gridStep: 36,
+      stageBg: "#131b2c", stageBorder: "#0f172a", stageRadius: 8, cardBg: "#131b2c", cardRadius: 8,
+      titleColor: "#0f172a", subTitleColor: "#475569", subBoxBg: "rgba(255,255,255,0.96)", subBoxBorder: "#0f172a", subTextColor: "#0f172a",
+      font: 'Georgia, "Times New Roman", serif', pixelScale: 1, scanlines: false, hatch: false, hazard: false, isLight: true,
+      palette: {
+        metalShadow: "#1e293b", metalDark: "#334155", metalMid: "#64748b", metalLight: "#cbd5e1", metalSpec: "#f8fafc",
+        copperDark: "#9a3412", copper: "#c2410c", copperHi: "#fdba74",
+        woodHi: "#dfab76", woodTop: "#c88d55", woodBody: "#9c6230", woodDark: "#633b18", woodGrain: "#4d2c10",
+        accent: "#0284c7", danger: "#dc2626", ok: "#16a34a", warn: "#ca8a04", ink: "#0f172a"
+      }
+    },
+    flat: {
+      id: "flat", name: "Flat Vector", soundProfile: "clean", defaultMusic: "science",
+      bgTop: "#0b1224", bgBot: "#090f1d", gridColor: "rgba(148,163,184,0.05)", gridStep: 48,
+      stageBg: "rgba(15,23,42,0.75)", stageBorder: "rgba(56,189,248,0.3)", stageRadius: 22, cardBg: "rgba(15,23,42,0.84)", cardRadius: 16,
+      titleColor: "#f8fafc", subTitleColor: "#94a3b8", subBoxBg: "rgba(15,23,42,0.93)", subBoxBorder: "rgba(56,189,248,0.38)", subTextColor: "#f8fafc",
+      font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', pixelScale: 1, scanlines: false, hatch: false, hazard: false, isLight: false,
+      palette: {
+        metalShadow: "#1e293b", metalDark: "#334155", metalMid: "#64748b", metalLight: "#e2e8f0", metalSpec: "#ffffff",
+        copperDark: "#b45309", copper: "#f59e0b", copperHi: "#fef08a",
+        woodHi: "#dba36b", woodTop: "#c2854c", woodBody: "#8c572b", woodDark: "#543114", woodGrain: "#47280e",
+        accent: "#38bdf8", danger: "#ef4444", ok: "#22c55e", warn: "#facc15", ink: "#090f1d"
+      }
     }
-    acc += d;
-  }
-  return { index: 0, scene: SCENES[0], prev: null, lt: 0 };
-}
-
-function easeInOut(t) { t = Math.max(0, Math.min(1, t)); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
-function lerp(a, b, t) { return a + (b - a) * t; }
-
-// Pixel buffer for 8-bit 3D style
-const pixBuf = document.createElement('canvas');
-pixBuf.width = 240; pixBuf.height = 426;
-const pixCtx = pixBuf.getContext('2d');
-
-function renderFrame(t) {
-  const info = getSceneAt(t);
-  const sc = info.scene;
-
-  // 1. Synchronized M3 clockwise rotation (negative Y in Three.js = clockwise from above!)
-  const rpm = sc.mode === 'wobble' ? 1.8 : 8.5;
-  rotorGroup.rotation.y = -t * rpm;
-  bitSpinGroup.rotation.y = -t * rpm;
-  bearingCages.forEach(c => { c.rotation.y = -t * rpm * 0.42; });
-
-  // Wobble & Dust
-  dustGroup.visible = (sc.mode === 'wobble');
-  const wob = sc.mode === 'wobble' ? Math.sin(t * 7.5) * 0.14 : 0;
-  bitPivot.rotation.z = wob;
-  bitPivot.rotation.x = sc.mode === 'wobble' ? Math.cos(t * 7.5) * 0.08 : 0;
-
-  // Coolant pulse
-  matCoolant.emissiveIntensity = 0.6 + 0.4 * Math.sin(t * 5);
-
-  // Flying 3D chips in clean mode
-  chips.forEach(ch => {
-    ch.visible = (sc.mode === 'clean' || sc.mode === 'xray');
-    if (!ch.visible) return;
-    const p = (t * 1.4 + ch.userData.phase) % 1;
-    ch.position.set(
-      ch.userData.dir * (0.25 + p * 1.65),
-      -2.2 + Math.sin(p * Math.PI) * 1.1 - p * 0.3,
-      ch.userData.zDir * p * 1.2
-    );
-    ch.rotation.set(t * 6, t * 5, t * 4);
-  });
-
-  // 2. Smooth 3D Camera Orbit & Zoom
-  if (camMode === 'auto') {
-    const p = easeInOut(Math.min(1, info.lt / 1.35));
-    const prevPos = info.prev ? info.prev.camPos : sc.camPos;
-    const prevLook = info.prev ? info.prev.lookAt : sc.lookAt;
-    const drift = Math.sin(info.lt * 0.45) * 0.45;
-    camera.position.set(
-      lerp(prevPos[0], sc.camPos[0], p) + drift,
-      lerp(prevPos[1], sc.camPos[1], p),
-      lerp(prevPos[2], sc.camPos[2], p)
-    );
-    camera.lookAt(
-      lerp(prevLook[0], sc.lookAt[0], p),
-      lerp(prevLook[1], sc.lookAt[1], p),
-      lerp(prevLook[2], sc.lookAt[2], p)
-    );
-  } else {
-    camera.position.set(
-      Math.sin(freeYaw) * Math.cos(freePitch) * freeDist,
-      Math.sin(freePitch) * freeDist + 0.3,
-      Math.cos(freeYaw) * Math.cos(freePitch) * freeDist
-    );
-    camera.lookAt(0, 0.2, 0);
-  }
-
-  // 3. Render WebGL -> Composite 2D Canvas (with optional 8-Bit Pixelation!)
-  renderer.render(scene, camera);
-
-  if (styleMode === 'pixel3d') {
-    pixCtx.imageSmoothingEnabled = false;
-    pixCtx.drawImage(renderer.domElement, 0, 0, pixBuf.width, pixBuf.height);
-    compCtx.imageSmoothingEnabled = false;
-    compCtx.drawImage(pixBuf, 0, 0, pixBuf.width, pixBuf.height, 0, 0, W, H);
-    compCtx.imageSmoothingEnabled = true;
-  } else {
-    compCtx.drawImage(renderer.domElement, 0, 0, W, H);
-  }
-
-  // 4. Crisp HUD + Subtitles (9:16 Reels safe zones)
-  compCtx.save();
-  compCtx.fillStyle = sc.color;
-  compCtx.fillRect(36, 78, 176, 34);
-  compCtx.font = '800 15px system-ui, sans-serif';
-  compCtx.fillStyle = '#07101f';
-  compCtx.textAlign = 'center'; compCtx.textBaseline = 'middle';
-  compCtx.fillText(sc.tag, 124, 96);
-
-  compCtx.font = '900 30px system-ui, sans-serif';
-  compCtx.fillStyle = '#f8fafc';
-  compCtx.fillText(sc.title, W / 2, 150, 650);
-
-  // Subtitle card
-  compCtx.fillStyle = 'rgba(7,11,20,0.88)';
-  compCtx.fillRect(34, 860, 652, 156);
-  compCtx.strokeStyle = sc.color; compCtx.lineWidth = 2.5;
-  compCtx.strokeRect(34, 860, 652, 156);
-
-  compCtx.font = '700 23px system-ui, sans-serif';
-  compCtx.fillStyle = '#f8fafc';
-  const words = sc.sub.split(' '), lines = [];
-  let line = '';
-  for (const w of words) {
-    const test = line ? line + ' ' + w : w;
-    if (compCtx.measureText(test).width > 600 && line) { lines.push(line); line = w; }
-    else line = test;
-  }
-  if (line) lines.push(line);
-  const startY = 938 - ((lines.length - 1) * 32) / 2;
-  lines.forEach((ln, idx) => compCtx.fillText(ln, W / 2, startY + idx * 32));
-
-  // Progress bar
-  compCtx.fillStyle = 'rgba(148,163,184,0.25)';
-  compCtx.fillRect(34, 1034, 652, 10);
-  compCtx.fillStyle = sc.color;
-  compCtx.fillRect(34, 1034, Math.max(8, 652 * Math.min(1, t / TOTAL_DUR)), 10);
-  compCtx.restore();
-}
-
-function fmt(s) {
-  const ss = Math.max(0, Math.floor(s));
-  return String(Math.floor(ss / 60)).padStart(2, '0') + ':' + String(ss % 60).padStart(2, '0');
-}
-
-function updateUI() {
-  document.getElementById('timeLabel').textContent = fmt(curTime) + ' / ' + fmt(TOTAL_DUR);
-  document.getElementById('scrubber').value = Math.round((curTime / TOTAL_DUR) * 1000);
-}
-
-function tick(ts) {
-  if (!lastTs) lastTs = ts;
-  const dt = Math.min(0.1, (ts - lastTs) / 1000);
-  lastTs = ts;
-  if (playing) {
-    curTime += dt;
-    if (curTime >= TOTAL_DUR) {
-      curTime = TOTAL_DUR;
-      playing = false;
-      document.getElementById('btnPlay').textContent = '▶ Старт';
-      if (recorder && recorder.state === 'recording') recorder.stop();
-    }
-    updateUI();
-  }
-  renderFrame(curTime);
-  requestAnimationFrame(tick);
-}
-
-// Controls
-document.getElementById('btnPlay').addEventListener('click', () => {
-  if (curTime >= TOTAL_DUR - 0.05) curTime = 0;
-  playing = !playing;
-  document.getElementById('btnPlay').textContent = playing ? '⏸ Пауза' : '▶ Старт';
-});
-document.getElementById('btnRestart').addEventListener('click', () => { curTime = 0; updateUI(); });
-document.getElementById('scrubber').addEventListener('input', e => {
-  curTime = (Number(e.target.value) / 1000) * TOTAL_DUR;
-  updateUI();
-});
-document.querySelectorAll('#stylePills .pill').forEach(p => {
-  p.addEventListener('click', () => {
-    document.querySelectorAll('#stylePills .pill').forEach(x => x.classList.toggle('active', x === p));
-    apply3DStyle(p.dataset.style);
-  });
-});
-document.querySelectorAll('#camPills .pill').forEach(p => {
-  p.addEventListener('click', () => {
-    camMode = p.dataset.cam;
-    document.querySelectorAll('#camPills .pill').forEach(x => x.classList.toggle('active', x === p));
-  });
-});
-
-// Export 3D video
-let recorder = null, chunks = [], aborted = false;
-document.getElementById('btnExport').addEventListener('click', () => {
-  if (!compCanvas.captureStream || typeof MediaRecorder === 'undefined') {
-    setStatus('MediaRecorder не поддерживается браузером', 'err'); return;
-  }
-  curTime = 0; chunks = []; aborted = false;
-  const stream = compCanvas.captureStream(30);
-  const mimes = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-  const mime = mimes.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
-  recorder = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 }) : new MediaRecorder(stream);
-  recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-  recorder.onstop = () => {
-    document.getElementById('btnExport').disabled = false;
-    document.getElementById('btnCancel').style.display = 'none';
-    if (aborted || !chunks.length) { setStatus('Отменено'); return; }
-    const blob = new Blob(chunks, { type: mime || 'video/webm' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'spindle-3d-test.' + (mime.includes('mp4') ? 'mp4' : 'webm');
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
-    setStatus('Готово! 3D-видео скачано.', 'ok');
   };
-  document.getElementById('btnExport').disabled = true;
-  document.getElementById('btnCancel').style.display = 'inline-block';
-  setStatus('Идёт запись 3D ролика (36 с)...');
-  recorder.start(250);
-  playing = true;
-  document.getElementById('btnPlay').textContent = '⏸ Пауза';
-});
 
-document.getElementById('btnCancel').addEventListener('click', () => {
-  aborted = true; playing = false;
-  document.getElementById('btnPlay').textContent = '▶ Старт';
-  if (recorder && recorder.state !== 'inactive') recorder.stop();
-});
+  function resolveStyleId(cart, override) {
+    if (override && override !== "auto" && THEMES[override]) return override;
+    if (cart && cart.style && THEMES[cart.style]) return cart.style;
+    if (cart && cart.badge) {
+      var b = String(cart.badge).toLowerCase();
+      if (b.indexOf("8-bit") !== -1 || b.indexOf("pixel") !== -1) return "pixel8bit";
+      if (b.indexOf("изометр") !== -1 || b.indexOf("2.5d") !== -1) return "isometric";
+      if (b.indexOf("blueprint") !== -1 || b.indexOf("черт") !== -1) return "blueprint";
+      if (b.indexOf("гост") !== -1) return "gost";
+      if (b.indexOf("industrial") !== -1) return "industrial";
+      if (b.indexOf("kraft") !== -1) return "kraft";
+      if (b.indexOf("cyber") !== -1) return "cyber";
+      if (b.indexOf("vox") !== -1 || b.indexOf("editorial") !== -1) return "editorial";
+    }
+    return "flat";
+  }
 
-setStatus('3D-сцена готова! Жми «Старт» или выбери «Вращать пальцем».', 'ok');
-updateUI();
-requestAnimationFrame(tick);
+  // =========================================================================
+  // 2. ADAPTIVE CANVAS SDK
+  // =========================================================================
+  var STAGE_W = 652, STAGE_H = 556;
+  var STAGE_X = 34, STAGE_Y = 236;
+
+  function makeSDK(theme, calloutQueue) {
+    var isPixel = theme.id === "pixel8bit";
+    var isSharp = isPixel || theme.id === "blueprint" || theme.id === "gost" || theme.id === "industrial";
+    var font = theme.font;
+    var pal = theme.palette;
+
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function prog(t, s, e) { return e <= s ? 1 : clamp((t - s) / (e - s), 0, 1); }
+    function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+    function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
+    function easeOutBack(t) {
+      t = clamp(t, 0, 1);
+      var c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function rr(ctx, x, y, w, h, r) {
+      var rad = isPixel ? 0 : (isSharp ? Math.min(r || 0, 4) : (r || 0));
+      rad = Math.max(0, Math.min(rad, Math.abs(w)/2, Math.abs(h)/2));
+      ctx.beginPath();
+      if (rad <= 0.5) {
+        ctx.rect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        return;
+      }
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    }
+
+    function arc(ctx, x, y, r, a0, a1) { ctx.arc(x, y, Math.max(0.5, r), a0, a1); }
+
+    function fillRR(ctx, x, y, w, h, r, fill) {
+      ctx.save(); rr(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.restore();
+    }
+
+    function fillCyl(ctx, x, y, w, h, r, cDark, cMid, cLight, cSpec) {
+      ctx.save();
+      var g = ctx.createLinearGradient(x, y, x + w, y);
+      g.addColorStop(0.00, cDark);
+      g.addColorStop(0.18, cMid);
+      g.addColorStop(0.36, cSpec || cLight);
+      g.addColorStop(0.56, cLight);
+      g.addColorStop(0.82, cMid);
+      g.addColorStop(1.00, cDark);
+      rr(ctx, x, y, w, h, r);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(x + w - 4, y + 2, 2, Math.max(0, h - 4));
+      ctx.restore();
+    }
+
+    // Pseudo-3D cylinder viewed slightly from above: elliptical bottom base + shaded body + illuminated top ellipse!
+    function fillCyl3D(ctx, cx, y, rX, h, ry, cDark, cMid, cLight, cSpec, cTop, strokeC) {
+      ctx.save();
+      var g = ctx.createLinearGradient(cx - rX, y, cx + rX, y);
+      g.addColorStop(0.00, cDark);
+      g.addColorStop(0.18, cMid);
+      g.addColorStop(0.35, cSpec || cLight);
+      g.addColorStop(0.58, cLight);
+      g.addColorStop(0.84, cMid);
+      g.addColorStop(1.00, cDark);
+
+      // Body + curved bottom cap
+      ctx.beginPath();
+      ctx.moveTo(cx - rX, y);
+      ctx.lineTo(cx - rX, y + h);
+      ctx.ellipse(cx, y + h, rX, ry, 0, Math.PI, 0, true);
+      ctx.lineTo(cx + rX, y);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+      if (strokeC) { ctx.strokeStyle = strokeC; ctx.lineWidth = isPixel ? 3 : 2.2; ctx.stroke(); }
+
+      // Illuminated top face ellipse
+      if (cTop) {
+        ctx.beginPath();
+        ctx.ellipse(cx, y, rX, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = cTop;
+        ctx.fill();
+        if (strokeC) { ctx.strokeStyle = strokeC; ctx.lineWidth = isPixel ? 2.5 : 1.8; ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+
+    // Universal Pseudo-3D Projection Helper (supports yaw & pitch in degrees for ANY cartridge!)
+    function project3D(ox, oy, lx, ly, lz, yawDeg, pitchDeg) {
+      var yr = (yawDeg || 0) * Math.PI / 180;
+      var pr = (pitchDeg || 0) * Math.PI / 180;
+      var cy = Math.cos(yr), sy = Math.sin(yr);
+      var cp = Math.cos(pr), sp = Math.sin(pr);
+      var x1 = lx * cy + lz * sy;
+      var z1 = -lx * sy + lz * cy;
+      var y2 = ly * cp - z1 * sp;
+      var z2 = ly * sp + z1 * cp;
+      return { x: ox + x1, y: oy + y2, z: z2 };
+    }
+
+    // Universal Pseudo-3D Box (automatically draws visible top, front, left/right faces based on yaw & pitch!)
+    function box3D(ctx, ox, oy, w, h, d, yawDeg, pitchDeg, cTop, cFront, cSide, strokeC) {
+      var hw = w / 2, hh = h / 2, hd = d / 2;
+      function P(lx, ly, lz) { return project3D(ox, oy, lx, ly, lz, yawDeg, pitchDeg); }
+      var flt = P(-hw, -hh,  hd), frt = P( hw, -hh,  hd), frb = P( hw,  hh,  hd), flb = P(-hw,  hh,  hd);
+      var blt = P(-hw, -hh, -hd), brt = P( hw, -hh, -hd), brb = P( hw,  hh, -hd), blb = P(-hw,  hh, -hd);
+
+      function poly(pts, fill) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (strokeC) { ctx.strokeStyle = strokeC; ctx.lineWidth = isPixel ? 3 : 2; ctx.stroke(); }
+      }
+      ctx.save();
+      // Draw side face (left if yaw > 0, right if yaw < 0)
+      if ((yawDeg || 0) > 1) poly([blt, flt, flb, blb], cSide);
+      else if ((yawDeg || 0) < -1) poly([frt, brt, brb, frb], cSide);
+      // Draw front face
+      poly([flt, frt, frb, flb], cFront);
+      // Draw top face when pitch >= 0
+      if ((pitchDeg || 0) >= -5) poly([blt, brt, frt, flt], cTop);
+      ctx.restore();
+    }
+
+    function strokeRR(ctx, x, y, w, h, r, stroke, lw) {
+      ctx.save(); rr(ctx, x, y, w, h, r);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = isPixel ? Math.max(2.5, lw || 2) : (lw || 2);
+      ctx.stroke(); ctx.restore();
+    }
+
+    function card(ctx, x, y, w, h, borderColor) {
+      ctx.save();
+      if (isPixel) {
+        fillRR(ctx, x + 5, y + 5, w, h, 0, "rgba(0,0,0,0.55)");
+        fillRR(ctx, x, y, w, h, 0, theme.cardBg);
+        strokeRR(ctx, x, y, w, h, 0, borderColor || "#facc15", 4);
+      } else {
+        fillRR(ctx, x, y, w, h, theme.cardRadius, theme.cardBg);
+        strokeRR(ctx, x, y, w, h, theme.cardRadius, borderColor || theme.stageBorder, 2);
+      }
+      ctx.restore();
+    }
+
+    function glow(ctx, x, y, r, color) {
+      if (isPixel || theme.isLight) return;
+      ctx.save();
+      var g = ctx.createRadialGradient(x, y, 2, x, y, Math.max(4, r));
+      g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(4, r), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function text(ctx, str, x, y, size, color, weight, align, maxWidth) {
+      ctx.save();
+      ctx.font = (weight || 700) + " " + (size || 16) + "px " + font;
+      ctx.fillStyle = color || "#f8fafc";
+      ctx.textAlign = align || "center";
+      ctx.textBaseline = "middle";
+      if (maxWidth) ctx.fillText(String(str), x, y, maxWidth);
+      else ctx.fillText(String(str), x, y);
+      ctx.restore();
+    }
+
+    function wrapLines(ctx, str, maxWidth) {
+      var words = String(str || "").split(/\s+/);
+      var lines = [], cur = "";
+      for (var i = 0; i < words.length; i++) {
+        var cand = cur ? (cur + " " + words[i]) : words[i];
+        if (ctx.measureText(cand).width > maxWidth && cur) { lines.push(cur); cur = words[i]; }
+        else cur = cand;
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function badge(ctx, x, y, label, bg, fg, size) {
+      ctx.save();
+      var sz = size || 13;
+      ctx.font = "800 " + sz + "px " + font;
+      var tw = ctx.measureText(String(label)).width;
+      var pw = Math.min(680, tw + 24);
+      var ph = sz + 14;
+      fillRR(ctx, x - pw/2, y - ph/2, pw, ph, isPixel ? 0 : (isSharp ? 4 : ph/2), bg || pal.accent);
+      if (isPixel) strokeRR(ctx, x - pw/2, y - ph/2, pw, ph, 0, "#090f1d", 3);
+      ctx.fillStyle = fg || "#0b1121";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(label), x, y + 0.5, pw - 12);
+      ctx.restore();
+    }
+
+    function arrow(ctx, x1, y1, x2, y2, color, lw, head) {
+      ctx.save();
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      var h = head || 11;
+      ctx.strokeStyle = color || pal.accent;
+      ctx.fillStyle = color || pal.accent;
+      ctx.lineWidth = lw || 3.5;
+      ctx.lineCap = isPixel ? "butt" : "round";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - Math.cos(ang) * h * 0.65, y2 - Math.sin(ang) * h * 0.65);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - h * Math.cos(ang - 0.45), y2 - h * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - h * Math.cos(ang + 0.45), y2 - h * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+
+    function doubleArrow(ctx, x1, y1, x2, y2, color, lw) {
+      arrow(ctx, (x1+x2)/2, (y1+y2)/2, x2, y2, color, lw, 10);
+      arrow(ctx, (x1+x2)/2, (y1+y2)/2, x1, y1, color, lw, 10);
+    }
+
+    function callout(ctx, tx, ty, lx, ly, label, color, align) {
+      ctx.save();
+      ctx.strokeStyle = color || pal.accent;
+      ctx.lineWidth = isPixel ? 2.5 : 2;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(lx, ly); ctx.stroke();
+      ctx.fillStyle = color || pal.accent;
+      ctx.beginPath(); ctx.arc(tx, ty, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "800 12px " + font;
+      var tw = ctx.measureText(String(label)).width + 14;
+      var bx = align === "right" ? lx - tw : (align === "left" ? lx : lx - tw/2);
+      var by = ly - 12;
+      fillRR(ctx, bx, by, tw, 22, isPixel ? 0 : 5, "rgba(9,15,29,0.92)");
+      strokeRR(ctx, bx, by, tw, 22, isPixel ? 0 : 5, color || pal.accent, 1.6);
+      text(ctx, label, bx + tw/2, by + 11.5, 11.5, color || "#f8fafc", 800);
+      ctx.restore();
+    }
+
+    function pinCallout(wx, wy, label, color, side, yOffset, delaySec) {
+      if (!calloutQueue) return;
+      calloutQueue.push({
+        wx: wx, wy: wy, label: String(label || ""),
+        color: color || pal.accent, side: side || "right",
+        yOffset: yOffset || 0, delay: delaySec != null ? delaySec : 1.15
+      });
+    }
+
+    function droplet(ctx, x, y, r, color) {
+      ctx.save(); ctx.fillStyle = color || pal.accent;
+      ctx.beginPath();
+      ctx.moveTo(x, y - r * 1.35);
+      ctx.quadraticCurveTo(x + r, y, x, y + r);
+      ctx.quadraticCurveTo(x - r, y, x, y - r * 1.35);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+
+    function molecule(ctx, x, y, r, color) {
+      ctx.save(); var rr0 = r || 16;
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x - rr0, y + rr0*0.6); ctx.lineTo(x, y); ctx.lineTo(x + rr0, y + rr0*0.6); ctx.stroke();
+      ctx.fillStyle = color || pal.accent;
+      ctx.beginPath(); ctx.arc(x, y, rr0 * 0.55, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath(); ctx.arc(x - rr0, y + rr0*0.6, rr0 * 0.35, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + rr0, y + rr0*0.6, rr0 * 0.35, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    function loupe(ctx, x, y, r, color) {
+      ctx.save(); ctx.strokeStyle = color || pal.accent; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + r*0.72, y + r*0.72); ctx.lineTo(x + r*1.35, y + r*1.35); ctx.stroke();
+      ctx.restore();
+    }
+
+    function meter(ctx, x, y, w, h, val, color, label, rightText) {
+      var v = clamp(val || 0, 0, 1);
+      if (label) text(ctx, label, x, y - 14, 12.5, "#cbd5e1", 700, "left");
+      if (rightText) text(ctx, rightText, x + w, y - 14, 13, color || pal.accent, 900, "right");
+      fillRR(ctx, x, y, w, h, isPixel ? 0 : h/2, "rgba(148,163,184,0.2)");
+      if (v > 0.01) fillRR(ctx, x, y, Math.max(h, w * v), h, isPixel ? 0 : h/2, color || pal.accent);
+      if (isPixel) strokeRR(ctx, x, y, w, h, 0, "#94a3b8", 2);
+    }
+
+    function check(ctx, x, y, r, color) {
+      ctx.save(); var rad = r || 18;
+      ctx.fillStyle = "rgba(34,197,94,0.2)";
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = color || "#22c55e"; ctx.lineWidth = Math.max(3, rad * 0.18);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(x - rad*0.42, y + rad*0.02); ctx.lineTo(x - rad*0.1, y + rad*0.36); ctx.lineTo(x + rad*0.45, y - rad*0.32);
+      ctx.stroke(); ctx.restore();
+    }
+
+    function cross(ctx, x, y, r, color) {
+      ctx.save(); var rad = r || 18;
+      ctx.fillStyle = "rgba(239,68,68,0.22)";
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = color || "#ef4444"; ctx.lineWidth = Math.max(3, rad * 0.2);
+      ctx.lineCap = "round"; var d = rad * 0.38;
+      ctx.beginPath();
+      ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
+      ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d);
+      ctx.stroke(); ctx.restore();
+    }
+
+    function isoBlock(ctx, x, y, w, d, h, topC, leftC, rightC, edgeC) {
+      var dx = d * 0.85, dy = d * 0.42;
+      ctx.save(); ctx.strokeStyle = edgeC || "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x+w, y); ctx.lineTo(x+w+dx, y-dy); ctx.lineTo(x+dx, y-dy);
+      ctx.closePath(); ctx.fillStyle = topC; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x+w, y); ctx.lineTo(x+w, y+h); ctx.lineTo(x, y+h);
+      ctx.closePath(); ctx.fillStyle = leftC; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x+w, y); ctx.lineTo(x+w+dx, y-dy); ctx.lineTo(x+w+dx, y+h-dy); ctx.lineTo(x+w, y+h);
+      ctx.closePath(); ctx.fillStyle = rightC; ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    return {
+      W: STAGE_W, H: STAGE_H, cx: STAGE_W/2, cy: STAGE_H/2,
+      FONT: font, style: theme.id, theme: theme, pal: pal,
+      colors: { bg: theme.bgBot, accent: pal.accent, warn: pal.warn, ok: pal.ok, err: pal.danger },
+      clamp: clamp, lerp: lerp, prog: prog, easeOut: easeOut, easeInOut: easeInOut, easeOutBack: easeOutBack,
+      glow: glow, rr: rr, arc: arc, fillRR: fillRR, fillCyl: fillCyl, fillCyl3D: fillCyl3D, project3D: project3D, box3D: box3D, strokeRR: strokeRR,
+      card: card, text: text, wrapLines: wrapLines, badge: badge,
+      arrow: arrow, doubleArrow: doubleArrow, callout: callout, pinCallout: pinCallout,
+      droplet: droplet, molecule: molecule, loupe: loupe, meter: meter,
+      check: check, cross: cross, isoBlock: isoBlock
+    };
+  }
+
+  // =========================================================================
+  // 3. ADAPTIVE 44 SFX + 8 COPYRIGHT-FREE PROCEDURAL MUSIC TRACKS
+  // =========================================================================
+  var SFX_LIST = [
+    "whoosh","whoosh_deep","zoom_in","zoom_out","swipe","curtain",
+    "pop","tick","click_tech","chime","ding","reveal",
+    "droplet","bubble","pour","absorb","fizz","bond",
+    "creak","crack","wood_tap","saw","plane","snap_lock",
+    "cnc_whir","laser_zap","bolt","caliper","spring","shutter",
+    "warning","error_buzz","success","sizzle","shield","sweep_end",
+    "cam_zoom","cam_pan","metal_clang","chip_fly","spindle_load","retro_fail","paper_flip","sub_drop"
+  ];
+
+  var audioCtx = null, masterGain = null, sfxGain = null, musicGain = null, voiceGain = null, mediaDest = null;
+  var musicTimer = null, musicStep = 0;
+  var voiceBuffer = null, voiceSource = null, voiceName = "";
+
+  function ensureAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(function(){});
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    sfxGain = audioCtx.createGain();
+    musicGain = audioCtx.createGain();
+    voiceGain = audioCtx.createGain();
+    sfxGain.gain.value = 0.75;
+    musicGain.gain.value = 0.32;
+    voiceGain.gain.value = 1.0;
+    sfxGain.connect(masterGain);
+    musicGain.connect(masterGain);
+    voiceGain.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+    if (audioCtx.createMediaStreamDestination) {
+      mediaDest = audioCtx.createMediaStreamDestination();
+      masterGain.connect(mediaDest);
+    }
+  }
+
+  function makeNoiseBuffer(dur) {
+    var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  function getActiveSoundProfile() {
+    var sid = resolveStyleId(state.cart, state.styleOverride);
+    return (THEMES[sid] && THEMES[sid].soundProfile) || "clean";
+  }
+
+  function playSFX(id) {
+    ensureAudio();
+    if (!audioCtx || !sfxGain) return;
+    var now = audioCtx.currentTime;
+    var prof = getActiveSoundProfile();
+
+    // Adapt waveform & pitch slightly to match active visual style!
+    var waveBias = prof === "chiptune" ? "square" : (prof === "heavy" ? "sawtooth" : null);
+    var pitchMul = prof === "chiptune" ? 1.15 : (prof === "heavy" ? 0.85 : (prof === "wood" ? 0.92 : 1.0));
+
+    function tone(type, f0, f1, dur, vol, delay) {
+      var t0 = now + (delay || 0);
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = waveBias || type;
+      o.frequency.setValueAtTime(Math.max(20, f0 * pitchMul), t0);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * pitchMul), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime((vol || 0.25) * (waveBias === "square" ? 0.72 : 1.0), t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(sfxGain);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    }
+
+    function noise(dur, bpFreq, q, vol, delay) {
+      var t0 = now + (delay || 0);
+      var src = audioCtx.createBufferSource();
+      src.buffer = makeNoiseBuffer(dur);
+      var flt = audioCtx.createBiquadFilter();
+      flt.type = "bandpass"; flt.frequency.setValueAtTime(bpFreq || 900, t0); flt.Q.value = q || 1.2;
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(vol || 0.22, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(flt); flt.connect(g); g.connect(sfxGain);
+      src.start(t0); src.stop(t0 + dur + 0.02);
+    }
+
+    switch(id) {
+      case "whoosh":       noise(0.26, 950, 1.0, 0.28); tone("sine", 260, 120, 0.24, 0.12); break;
+      case "whoosh_deep":  noise(0.36, 420, 0.9, 0.32); tone("sine", 160, 65, 0.34, 0.18); break;
+      case "zoom_in":      tone("sine", 240, 680, 0.22, 0.18); break;
+      case "zoom_out":     tone("sine", 680, 220, 0.22, 0.18); break;
+      case "swipe":        noise(0.16, 1800, 1.4, 0.22); break;
+      case "curtain":      noise(0.32, 650, 0.8, 0.2); tone("triangle", 320, 520, 0.28, 0.12); break;
+      case "pop":          tone("sine", 420, 780, 0.08, 0.26); break;
+      case "tick":         tone("square", 1100, 600, 0.035, 0.12); break;
+      case "click_tech":   tone("square", 1600, 900, 0.04, 0.14); tone("sine", 700, 900, 0.05, 0.1, 0.03); break;
+      case "chime":        tone("sine", 880, 880, 0.35, 0.18); tone("sine", 1320, 1320, 0.38, 0.14, 0.05); break;
+      case "ding":         tone("sine", 1046, 1046, 0.32, 0.22); break;
+      case "reveal":       tone("triangle", 440, 660, 0.16, 0.18); tone("triangle", 660, 880, 0.24, 0.18, 0.12); break;
+      case "droplet":      tone("sine", 540, 1180, 0.11, 0.22); break;
+      case "bubble":       tone("sine", 320, 840, 0.12, 0.2); tone("sine", 420, 980, 0.09, 0.14, 0.07); break;
+      case "pour":         noise(0.42, 1200, 2.0, 0.18); break;
+      case "absorb":       tone("sine", 620, 260, 0.26, 0.18); break;
+      case "fizz":         noise(0.35, 3600, 0.8, 0.16); break;
+      case "bond":         tone("triangle", 360, 540, 0.18, 0.2); tone("sine", 720, 720, 0.2, 0.15, 0.1); break;
+      case "creak":        tone("sawtooth", 190, 130, 0.28, 0.12); break;
+      case "crack":        noise(0.16, 1500, 0.7, 0.36); tone("sawtooth", 240, 65, 0.18, 0.24); break;
+      case "wood_tap":     tone("triangle", 310, 160, 0.08, 0.3); noise(0.04, 1400, 2.2, 0.16); break;
+      case "saw":          tone("sawtooth", 170, 190, 0.26, 0.16); noise(0.24, 2100, 1.5, 0.2); break;
+      case "plane":        noise(0.28, 1650, 1.8, 0.22); tone("triangle", 280, 240, 0.22, 0.1); break;
+      case "snap_lock":    tone("square", 950, 420, 0.05, 0.22); tone("sine", 520, 840, 0.07, 0.18, 0.04); break;
+      case "cnc_whir":     tone("sawtooth", 420, 560, 0.36, 0.12); noise(0.36, 2600, 3.0, 0.12); break;
+      case "laser_zap":    tone("sawtooth", 1400, 240, 0.18, 0.18); break;
+      case "bolt":         tone("square", 620, 280, 0.06, 0.2); tone("square", 720, 320, 0.06, 0.16, 0.07); break;
+      case "caliper":      tone("sine", 1450, 1200, 0.07, 0.16); break;
+      case "spring":       tone("sine", 260, 620, 0.22, 0.2); tone("sine", 620, 380, 0.14, 0.14, 0.14); break;
+      case "shutter":      noise(0.06, 2400, 1.2, 0.26); break;
+      case "warning":      tone("square", 520, 520, 0.12, 0.18); tone("square", 440, 440, 0.16, 0.18, 0.14); break;
+      case "error_buzz":   tone("sawtooth", 150, 125, 0.28, 0.22); break;
+      case "success":      tone("triangle", 523, 523, 0.12, 0.2); tone("triangle", 659, 659, 0.14, 0.2, 0.1); tone("triangle", 784, 784, 0.24, 0.22, 0.2); break;
+      case "sizzle":       noise(0.38, 4200, 0.9, 0.18); break;
+      case "shield":       tone("sine", 420, 840, 0.25, 0.18); tone("triangle", 630, 1260, 0.28, 0.14, 0.08); break;
+      case "sweep_end":    tone("triangle", 392, 784, 0.38, 0.2); tone("sine", 587, 1174, 0.42, 0.16, 0.1); break;
+      // 8 NEW SFX
+      case "cam_zoom":     noise(0.22, 700, 1.2, 0.2); tone("sine", 180, 420, 0.24, 0.16); break;
+      case "cam_pan":      noise(0.18, 1200, 1.4, 0.18); tone("triangle", 320, 260, 0.16, 0.1); break;
+      case "metal_clang":  tone("square", 860, 310, 0.18, 0.16); tone("triangle", 1340, 520, 0.22, 0.14, 0.02); break;
+      case "chip_fly":     noise(0.08, 3200, 2.2, 0.22); tone("sine", 920, 1480, 0.06, 0.12); break;
+      case "spindle_load": tone("sawtooth", 340, 240, 0.42, 0.16); noise(0.4, 1800, 2.5, 0.14); break;
+      case "retro_fail":   tone("square", 440, 440, 0.12, 0.16); tone("square", 370, 370, 0.12, 0.16, 0.13); tone("square", 293, 220, 0.26, 0.18, 0.26); break;
+      case "paper_flip":   noise(0.12, 2600, 0.9, 0.24); break;
+      case "sub_drop":     tone("sine", 120, 38, 0.45, 0.3); break;
+      default:             tone("sine", 520, 640, 0.08, 0.16);
+    }
+  }
+
+  // 10 Distinct Procedural Music Tracks (1 dedicated track per visual style + Ambient, 0% copyright risk)
+  var MUSIC_TRACKS = {
+    chiptune:        { bpm: 132, wave: "square",   bass: [130.8, 130.8, 164.8, 196.0], lead: [523.2, 659.2, 784.0, 659.2, 587.3, 659.2, 523.2, 392.0] },
+    tech:            { bpm: 118, wave: "triangle", bass: [110.0, 110.0, 130.8, 146.8], lead: [220.0, 329.6, 293.7, 220.0, 261.6, 329.6, 392.0, 329.6] },
+    iso_groove:      { bpm: 108, wave: "triangle", bass: [146.8, 110.0, 130.8, 164.8], lead: [293.7, 369.9, 440.0, 369.9, 329.6, 440.0, 493.9, 440.0] },
+    gost_retro:      { bpm: 96,  wave: "sine",     bass: [130.8, 98.0,  110.0, 146.8], lead: [392.0, 440.0, 523.2, 440.0, 392.0, 329.6, 293.7, 329.6] },
+    industrial_beat: { bpm: 124, wave: "sawtooth", bass: [82.4,  82.4,  98.0,  73.4],  lead: [164.8, 164.8, 196.0, 146.8, 164.8, 220.0, 196.0, 164.8] },
+    lofi_wood:       { bpm: 84,  wave: "triangle", bass: [110.0, 98.0,  130.8, 123.5], lead: [220.0, 261.6, 329.6, 293.7, 261.6, 246.9, 220.0, 196.0] },
+    cyber_synth:     { bpm: 116, wave: "sawtooth", bass: [98.0,  98.0,  116.5, 130.8], lead: [392.0, 466.2, 587.3, 466.2, 523.2, 466.2, 392.0, 349.2] },
+    minimal_doc:     { bpm: 90,  wave: "sine",     bass: [146.8, 146.8, 130.8, 130.8], lead: [293.7, 349.2, 440.0, 349.2, 329.6, 392.0, 329.6, 261.6] },
+    science:         { bpm: 102, wave: "sine",     bass: [130.8, 146.8, 164.8, 146.8], lead: [261.6, 329.6, 392.0, 523.2, 392.0, 329.6, 293.7, 329.6] },
+    ambient:         { bpm: 68,  wave: "sine",     bass: [98.0,  110.0, 130.8, 98.0],  lead: [196.0, 246.9, 293.7, 392.0, 329.6, 293.7, 246.9, 220.0] }
+  };
+
+  function resolveMusicMode() {
+    if (state.musicMode && state.musicMode !== "auto") return state.musicMode;
+    var sid = resolveStyleId(state.cart, state.styleOverride);
+    if (THEMES[sid] && THEMES[sid].defaultMusic) return THEMES[sid].defaultMusic;
+    return state.cart.music || "science";
+  }
+
+  function startMusic(mode) {
+    stopMusic();
+    if (!mode || mode === "none") return;
+    ensureAudio();
+    if (!audioCtx || !musicGain) return;
+    var tr = MUSIC_TRACKS[mode] || MUSIC_TRACKS.science;
+    musicStep = 0;
+    var stepSec = (60 / tr.bpm) / 2;
+
+    function tickMusic() {
+      if (!audioCtx || !musicGain || !state.playing) return;
+      var now = audioCtx.currentTime;
+      var duck = voiceBuffer ? 0.42 : 1.0;
+
+      var freq = tr.lead[musicStep % tr.lead.length];
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      var flt = audioCtx.createBiquadFilter();
+      flt.type = "lowpass";
+      flt.frequency.setValueAtTime(tr.wave === "sawtooth" ? 1100 : (tr.wave === "square" ? 1400 : 2200), now);
+      o.type = tr.wave;
+      o.frequency.setValueAtTime(freq, now);
+      var leadVol = (tr.wave === "sine" ? 0.16 : 0.09) * duck;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(leadVol, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + stepSec * 0.92);
+      o.connect(flt); flt.connect(g); g.connect(musicGain);
+      o.start(now); o.stop(now + stepSec);
+
+      if (musicStep % 2 === 0) {
+        var bFreq = tr.bass[Math.floor(musicStep / 2) % tr.bass.length];
+        var ob = audioCtx.createOscillator();
+        var gb = audioCtx.createGain();
+        ob.type = "triangle";
+        ob.frequency.setValueAtTime(bFreq, now);
+        gb.gain.setValueAtTime(0.0001, now);
+        gb.gain.linearRampToValueAtTime(0.18 * duck, now + 0.018);
+        gb.gain.exponentialRampToValueAtTime(0.0001, now + stepSec * 1.85);
+        ob.connect(gb); gb.connect(musicGain);
+        ob.start(now); ob.stop(now + stepSec * 1.9);
+      }
+      musicStep++;
+    }
+
+    // Fire step 0 IMMEDIATELY at t=0.00s (no initial delay!)
+    if (audioCtx.state === "running") {
+      tickMusic();
+    } else {
+      audioCtx.resume().then(function() {
+        if (state.playing && musicStep === 0) tickMusic();
+      }).catch(function(){});
+    }
+    musicTimer = setInterval(tickMusic, Math.round(stepSec * 1000));
+  }
+
+  function stopMusic() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+
+  function startVoiceAt(sec) {
+    stopVoice();
+    if (!voiceBuffer || !audioCtx || !voiceGain) return;
+    if (sec >= voiceBuffer.duration) return;
+    voiceSource = audioCtx.createBufferSource();
+    voiceSource.buffer = voiceBuffer;
+    voiceSource.connect(voiceGain);
+    try { voiceSource.start(0, Math.max(0, sec)); } catch(e) {}
+  }
+
+  function stopVoice() {
+    if (voiceSource) {
+      try { voiceSource.stop(); } catch(e) {}
+      try { voiceSource.disconnect(); } catch(e) {}
+      voiceSource = null;
+    }
+  }
+
+  // =========================================================================
+  // 4. MP4 DURATION METADATA FIX (bounds-checked)
+  // =========================================================================
+  function fixMP4Buffer(arrayBuffer, durationSec) {
+    try {
+      if (!arrayBuffer || arrayBuffer.byteLength < 32 || !durationSec || durationSec <= 0) return arrayBuffer;
+      var buf = arrayBuffer.slice(0);
+      var view = new DataView(buf);
+      var bytes = new Uint8Array(buf);
+      var len = bytes.length;
+      function readStr(off) { return String.fromCharCode(bytes[off], bytes[off+1], bytes[off+2], bytes[off+3]); }
+      function patchBoxes(start, end) {
+        var pos = start;
+        while (pos + 8 <= end) {
+          var size = view.getUint32(pos, false);
+          if (size === 0) size = end - pos;
+          if (size < 8 || pos + size > end) break;
+          var type = readStr(pos + 4);
+          if (type === "moov" || type === "trak" || type === "mdia") {
+            patchBoxes(pos + 8, pos + size);
+          } else if (type === "mvhd" || type === "mdhd") {
+            var ver = bytes[pos + 8];
+            if (ver === 0 && pos + 28 <= end) {
+              var ts = view.getUint32(pos + 20, false);
+              if (ts > 0) view.setUint32(pos + 24, Math.round(durationSec * ts), false);
+            } else if (ver === 1 && pos + 40 <= end) {
+              var ts1 = view.getUint32(pos + 28, false);
+              if (ts1 > 0) {
+                var d64 = Math.round(durationSec * ts1);
+                view.setUint32(pos + 32, Math.floor(d64 / 4294967296), false);
+                view.setUint32(pos + 36, d64 >>> 0, false);
+              }
+            }
+          }
+          pos += size;
+        }
+      }
+      patchBoxes(0, len);
+      return buf;
+    } catch (e) { return arrayBuffer; }
+  }
+
+  // =========================================================================
+  // 5. BUILT-IN FLAGSHIP CAMERA CUTAWAY CARTRIDGE (Enhanced 3D Depth + Shake)
+  // =========================================================================
+  var BUILTIN_CARTRIDGES = [
+    {
+      id: "cnc_spindle_cutaway_v9",
+      style: "pixel8bit",
+      cameraMode: true,
+      title: "Шпиндель и фреза ЧПУ в разрезе",
+      subtitle: "Камера 360° (Yaw/Pitch) · Псевдо-3D · Разрез",
+      badge: "CAMERA · CUTAWAY",
+      music: "chiptune",
+      builtin: true,
+      scenes: [
+        {
+          title: "Что происходит внутри шпинделя",
+          tag: "X-RAY РАЗРЕЗ", speedBadge: "▶ X-RAY РАЗРЕЗ", color: "#38bdf8", dur: 9,
+          cam: { x: 360, y: 525, zoom: 0.94, zoomEnd: 1.04, yaw: -42, yawEnd: 0, pitch: 24, pitchEnd: 16 }, cutawayFrom: 0, cutawayTo: 1, mode: "xray",
+          sub: "Снаружи шпиндель ЧПУ выглядит как простой металлический цилиндр. Но внутри на скорости 18 тысяч оборотов работают подшипники, конус и цанга, где решает каждая сотка.",
+          sfx: [{ t: 0.2, id: "cam_zoom" }, { t: 1.6, id: "curtain" }, { t: 3.8, id: "cnc_whir" }, { t: 6.5, id: "reveal" }]
+        },
+        {
+          title: "Грязь в конусе цанги",
+          tag: "ПРИЧИНА 1", speedBadge: "▶ ZOOM · КОНУС", color: "#facc15", dur: 10,
+          cam: { x: 360, y: 580, zoom: 2.05, zoomEnd: 2.2, yaw: 14, yawEnd: 4, pitch: 18, pitchEnd: 14 }, cutawayFrom: 1, cutawayTo: 1, mode: "dust",
+          sub: "Если перед сборкой не выдуть мелкую древесную пыль из конуса, цанга садится с микроперекосом. Глазом его не видно, но ось фрезы уже уходит в сторону.",
+          sfx: [{ t: 0.15, id: "cam_zoom" }, { t: 1.8, id: "click_tech" }, { t: 4.5, id: "warning" }]
+        },
+        {
+          title: "Биение: одна кромка бьёт за двоих",
+          tag: "ПРИЧИНА 2", speedBadge: "▶ SLOW 30X", color: "#ef4444", dur: 10,
+          cam: { x: 360, y: 675, zoom: 2.15, zoomEnd: 2.3 }, cutawayFrom: 1, cutawayTo: 1, mode: "wobble", shake: 3.5,
+          sub: "Замедлим в 30 раз: из-за биения одна режущая кромка цепляет воздух, а вторая принимает двойной удар по волокнам. Твёрдый сплав хрупкий и мгновенно скалывается.",
+          sfx: [{ t: 0.15, id: "sub_drop" }, { t: 1.8, id: "warning" }, { t: 4.2, id: "metal_clang" }, { t: 6.5, id: "retro_fail" }]
+        },
+        {
+          title: "Медленная подача жжёт кромку",
+          tag: "ПРИЧИНА 3", speedBadge: "⚠ ПЕРЕГРЕВ", color: "#f97316", dur: 10,
+          cam: { x: 360, y: 750, zoom: 2.2, zoomEnd: 2.08 }, cutawayFrom: 1, cutawayTo: 1, mode: "burn",
+          sub: "Когда подача слишком медленная, а обороты задраны, фреза не режет, а трёт дерево в мелкую пыль. Кромка перегревается, дерево горит, и инструмент тупится за минуты.",
+          sfx: [{ t: 0.15, id: "cam_pan" }, { t: 1.6, id: "sizzle" }, { t: 4.5, id: "warning" }]
+        },
+        {
+          title: "Забитые канавки и слом",
+          tag: "ПРИЧИНА 4", speedBadge: "✕ ИЗЛОМ", color: "#ef4444", dur: 9,
+          cam: { x: 360, y: 720, zoom: 2.25, zoomEnd: 2.4 }, cutawayFrom: 1, cutawayTo: 1, mode: "break",
+          sub: "Обратная крайность — слишком глубокий шаг по Z. Стружка не успевает вылететь из канавок, боковое усилие резко скачет, и хвостовик ломается прямо в пазу.",
+          sfx: [{ t: 0.15, id: "cam_zoom" }, { t: 2.5, id: "spindle_load" }, { t: 4.6, id: "crack" }, { t: 4.9, id: "sub_drop" }]
+        },
+        {
+          title: "Эталонный рез: чистая стружка",
+          tag: "НОРМА", speedBadge: "✓ ЧИСТЫЙ РЕЗ", color: "#22c55e", dur: 10,
+          cam: { x: 360, y: 745, zoom: 2.05, zoomEnd: 1.9, yaw: -18, yawEnd: 0, pitch: 22, pitchEnd: 16 }, cutawayFrom: 1, cutawayTo: 1, mode: "clean",
+          sub: "Чистая цанга, короткий вылет и правильный баланс подачи с оборотами. Фреза снимает ровную стружку, которая сама уносит тепло из зоны реза — край идеально чистый.",
+          sfx: [{ t: 0.15, id: "whoosh" }, { t: 1.5, id: "cnc_whir" }, { t: 3.5, id: "chip_fly" }, { t: 7.0, id: "success" }]
+        },
+        {
+          title: "3 правила без поломок",
+          tag: "ИТОГ", speedBadge: "▶ REAL SPEED", color: "#38bdf8", dur: 9,
+          cam: { x: 360, y: 540, zoom: 0.96, zoomEnd: 0.94, yaw: 0, yawEnd: 24, pitch: 16, pitchEnd: 24 }, cutawayFrom: 1, cutawayTo: 0.9, mode: "summary",
+          sub: "Чисти конус перед сменой фрезы, не жадничай с глубиной прохода и слушай звук реза. Тогда даже тонкая фреза спокойно отработает весь проект.",
+          sfx: [{ t: 0.15, id: "zoom_out" }, { t: 2.0, id: "success" }, { t: 5.0, id: "sweep_end" }]
+        }
+      ],
+      drawWorld: function(ctx, st, sdk) {
+        var pal = sdk.pal;
+        var lt = st.lt, t = st.totalT, sc = st.scene;
+        var mode = sc.mode || "xray", cut = st.cutaway, cx = 360;
+
+        // Unified synchronized M3 clockwise rotation (front moves RIGHT -> LEFT)
+        var rpmRate = (mode === "wobble") ? 0.85 : (mode === "break" && lt > 4.6 ? 0 : 2.8);
+        var rotPhase = (t * rpmRate) % 1;
+        var cagePhase = (t * rpmRate * 0.42) % 1;
+        var wobbleAmp = (mode === "wobble") ? 11.5 : (mode === "dust" ? 3.5 : 0);
+        var wobbleAngle = Math.sin(t * (mode === "wobble" ? 6.5 : 14)) * wobbleAmp * 0.008;
+        var broken = (mode === "break" && lt > 4.6);
+        var breakAnim = broken ? sdk.easeOut(sdk.prog(lt, 4.6, 5.5)) : 0;
+        var bendAngle = (mode === "break" && !broken) ? sdk.easeInOut(sdk.prog(lt, 1.5, 4.58)) * 0.075 : 0;
+
+        // Helper: Pseudo-3D Angular-Contact Ball Bearing (elliptical raceways + 3D orbiting steel balls!)
+        function drawBearing3D(by, h, stressGlow) {
+          var halfOut = 74, halfIn = 23, ry = 8.5;
+
+          // Back curved raceway shadow arc
+          ctx.save();
+          ctx.fillStyle = "#050914";
+          ctx.beginPath();
+          ctx.ellipse(cx, by + h/2, halfOut - 6, ry + 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stationary outer race rings (left & right cutaway walls)
+          sdk.fillCyl(ctx, cx - halfOut, by, 14, h, 2, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+          sdk.fillCyl(ctx, cx + halfOut - 14, by, 14, h, 2, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+          // Spinning inner race collar around shaft
+          sdk.fillCyl3D(ctx, cx, by + 2, halfIn + 11, h - 4, 4.5, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec, pal.metalLight, pal.ink);
+
+          // Left & right cutaway cross-section rolling steel balls
+          var ballR = Math.min(8.5, h * 0.34);
+          var leftBallX = cx - halfIn - 24, rightBallX = cx + halfIn + 24;
+          var rollAng = rotPhase * Math.PI * 4;
+          for (var bs = 0; bs < 2; bs++) {
+            var bxC = bs === 0 ? leftBallX : rightBallX;
+            var byC = by + h / 2;
+            if (stressGlow > 0.05) {
+              ctx.fillStyle = "rgba(239,68,68," + (0.48 * stressGlow) + ")";
+              ctx.beginPath(); sdk.arc(ctx, bxC, byC, ballR + 5.5, 0, Math.PI * 2); ctx.fill();
+            }
+            var bg = ctx.createRadialGradient(bxC - 2.5, byC - 2.5, 1, bxC, byC, ballR);
+            bg.addColorStop(0, "#ffffff"); bg.addColorStop(0.45, pal.metalLight); bg.addColorStop(1, pal.metalShadow);
+            ctx.fillStyle = bg;
+            ctx.beginPath(); sdk.arc(ctx, bxC, byC, ballR, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.4; ctx.stroke();
+            var dotX = bxC + Math.cos(rollAng + bs * 2) * (ballR * 0.45);
+            var dotY = byC + Math.sin(rollAng + bs * 2) * (ballR * 0.45);
+            ctx.fillStyle = pal.metalDark;
+            ctx.beginPath(); sdk.arc(ctx, dotX, dotY, 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Front elliptical bronze cage arc + 10 ORBITING 3D steel balls on perspective ellipse!
+          ctx.strokeStyle = "rgba(217,119,6,0.55)"; ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(cx, by + h/2, halfOut - 22, ry, 0, 0, Math.PI);
+          ctx.stroke();
+
+          var numBalls = 10;
+          for (var nb = 0; nb < numBalls; nb++) {
+            var bAng = (cagePhase + nb / numBalls) * Math.PI * 2;
+            var depth = Math.cos(bAng); // > 0 is front arc
+            if (depth > 0.05) {
+              var ox = cx - Math.sin(bAng) * (halfOut - 22);
+              var oy = by + h / 2 + depth * ry;
+              var orad = ballR * (0.6 + 0.38 * depth);
+              ctx.globalAlpha = 0.55 + 0.45 * depth;
+              var obg = ctx.createRadialGradient(ox - 2, oy - 2, 1, ox, oy, orad);
+              obg.addColorStop(0, "#ffffff"); obg.addColorStop(0.5, pal.warn); obg.addColorStop(1, pal.copperDark);
+              ctx.fillStyle = obg;
+              ctx.beginPath(); sdk.arc(ctx, ox, oy, orad, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = "rgba(9,15,29,0.75)"; ctx.lineWidth = 1.2; ctx.stroke();
+            }
+          }
+          ctx.restore();
+          sdk.strokeRR(ctx, cx - halfOut, by, 14, h, 2, pal.ink, 1.5);
+          sdk.strokeRR(ctx, cx + halfOut - 14, by, 14, h, 2, pal.ink, 1.5);
+        }
+
+        // 1. PORTAL / Z-AXIS BACKPLATE (shifts in 3D parallax with st.yaw!)
+        var pYawX = Math.sin((st.yaw || 0) * Math.PI / 180) * 52;
+        ctx.save(); ctx.translate(pYawX, 0);
+        sdk.fillRR(ctx, cx - 166, 208, 356, 372, 8, "rgba(0,0,0,0.5)");
+        sdk.fillCyl(ctx, cx - 178, 196, 356, 372, 8, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalMid);
+        // Top 3D thickness edge of portal plate
+        sdk.fillRR(ctx, cx - 174, 192, 348, 8, 4, pal.metalLight);
+        sdk.strokeRR(ctx, cx - 178, 196, 356, 372, 8, pal.ink, 4);
+
+        // Linear rails & 3D carriages
+        sdk.fillCyl(ctx, cx - 154, 206, 24, 348, 2, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        sdk.fillCyl(ctx, cx + 130, 206, 24, 348, 2, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        var carYs = [258, 434];
+        for (var ci = 0; ci < 2; ci++) {
+          sdk.fillRR(ctx, cx - 158, carYs[ci] + 4, 40, 56, 4, "rgba(0,0,0,0.35)");
+          sdk.fillCyl(ctx, cx - 162, carYs[ci], 40, 56, 4, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+          sdk.strokeRR(ctx, cx - 162, carYs[ci], 40, 56, 4, pal.ink, 2);
+          sdk.fillRR(ctx, cx + 126, carYs[ci] + 4, 40, 56, 4, "rgba(0,0,0,0.35)");
+          sdk.fillCyl(ctx, cx + 122, carYs[ci], 40, 56, 4, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+          sdk.strokeRR(ctx, cx + 122, carYs[ci], 40, 56, 4, pal.ink, 2);
+        }
+        // Animated Ballscrew (ШВП)
+        sdk.fillCyl3D(ctx, cx, 154, 12, 84, 4, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec, pal.metalLight, pal.ink);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(cx - 12, 158, 24, 78); ctx.clip();
+        var bsOff = (t * 14) % 10;
+        ctx.strokeStyle = pal.metalShadow; ctx.lineWidth = 2;
+        for (var bsy = 148; bsy < 245; bsy += 10) {
+          ctx.beginPath(); ctx.moveTo(cx - 12, bsy + bsOff); ctx.lineTo(cx + 12, bsy + 4 + bsOff); ctx.stroke();
+        }
+        ctx.restore();
+        // Ambient Occlusion shadow behind spindle on portal
+        sdk.fillRR(ctx, cx - 94 - pYawX * 0.4, 246, 212, 296, 14, "rgba(0,0,0,0.48)");
+        ctx.restore();
+
+        // 2. PSEUDO-3D SPINDLE BODY (Elliptical Top & Bottom Caps!)
+        var spTop = 238, spH = 282, spR = 102, spRY = 18;
+        sdk.fillCyl3D(ctx, cx, spTop, spR, spH, spRY, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec, pal.metalDark, pal.ink);
+
+        // Top 3D Cooling Cap + Spinning Impeller Blades inside elliptical vent!
+        sdk.fillCyl3D(ctx, cx, spTop - 20, spR + 5, 22, spRY, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalMid, pal.ink);
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(cx, spTop - 20, 62, 10, 0, 0, Math.PI * 2); ctx.fillStyle = "#060b16"; ctx.fill(); ctx.clip();
+        for (var fan = 0; fan < 6; fan++) {
+          var fang = (rotPhase + fan / 6) * Math.PI * 2;
+          var fx = cx - Math.sin(fang) * 56;
+          ctx.fillStyle = pal.accent;
+          ctx.fillRect(fx - 4, spTop - 30, 8, 20);
+        }
+        ctx.restore();
+
+        // 3D Spindle Clamp Bracket wrapping around cylinder
+        sdk.fillCyl3D(ctx, cx, spTop + 174, spR + 16, 48, spRY + 2, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight, null, pal.ink);
+
+        // PSEUDO-3D CUTAWAY INTERIOR REVEAL
+        if (cut > 0.02) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(cx - spR + 6, spTop + 6, (spR - 6) * 2, (spH - 8) * cut);
+          ctx.clip();
+
+          // Sliced outer aluminum wall thickness (bright bevels on left & right)
+          sdk.fillRR(ctx, cx - spR + 8, spTop + 8, (spR - 8) * 2, spH - 12, 4, pal.metalLight);
+
+          // Water-cooling jacket channels
+          var chW = 10;
+          for (var cside = -1; cside <= 1; cside += 2) {
+            var chX = cside < 0 ? (cx - spR + 12) : (cx + spR - 12 - chW);
+            ctx.fillStyle = "#082f49"; ctx.fillRect(chX, spTop + 18, chW, spH - 34);
+            for (var cb = 0; cb < 5; cb++) {
+              var flowP = ((t * 0.75 + cb * 0.2) % 1);
+              var cyCool = cside < 0 ? (spTop + 22 + flowP * (spH - 46)) : (spTop + spH - 26 - flowP * (spH - 46));
+              ctx.fillStyle = "rgba(56,189,248,0.88)";
+              ctx.beginPath(); sdk.arc(ctx, chX + chW/2, cyCool, 3.2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.2; ctx.strokeRect(chX, spTop + 18, chW, spH - 34);
+          }
+
+          // Deep curved inner motor cavity
+          var cavG = ctx.createLinearGradient(cx - 76, spTop, cx + 76, spTop);
+          cavG.addColorStop(0, "#040812"); cavG.addColorStop(0.5, "#111e36"); cavG.addColorStop(1, "#040812");
+          sdk.fillRR(ctx, cx - 76, spTop + 14, 152, spH - 24, 3, cavG);
+          if (sdk.theme.hatch) {
+            ctx.strokeStyle = "rgba(15,23,42,0.5)"; ctx.lineWidth = 1.5;
+            for (var hy = spTop; hy < spTop + spH; hy += 10) {
+              ctx.beginPath(); ctx.moveTo(cx - spR + 8, hy); ctx.lineTo(cx - spR + 12, hy + 4); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(cx + spR - 12, hy); ctx.lineTo(cx + spR - 8, hy + 4); ctx.stroke();
+            }
+          }
+          sdk.strokeRR(ctx, cx - 76, spTop + 14, 152, spH - 24, 3, pal.accent, 2);
+
+          // 3D Laminated Stator Core + Copper Windings + Magnetic Flux
+          for (var side = -1; side <= 1; side += 2) {
+            var coreX = side < 0 ? (cx - 72) : (cx + 58);
+            sdk.fillRR(ctx, coreX, spTop + 68, 14, 110, 2, pal.metalMid);
+            for (var lam = 0; lam < 13; lam++) {
+              ctx.fillStyle = pal.metalShadow; ctx.fillRect(coreX, spTop + 72 + lam * 8, 14, 2);
+            }
+            var wx = side < 0 ? (cx - 60) : (cx + 28);
+            sdk.fillCyl(ctx, wx, spTop + 62, 32, 122, 4, pal.copperDark, pal.copper, pal.copperHi, pal.copperHi);
+            for (var coil = 0; coil < 9; coil++) {
+              ctx.fillStyle = pal.copperDark; ctx.fillRect(wx + 2, spTop + 70 + coil * 13, 28, 2.5);
+              ctx.fillStyle = pal.copperHi; ctx.fillRect(wx + 7, spTop + 66 + coil * 13, 14, 2.5);
+            }
+            if (!broken) {
+              var fluxA = 0.22 + 0.35 * Math.abs(Math.sin(t * 10 + (side > 0 ? 1.5 : 0)));
+              ctx.strokeStyle = "rgba(56,189,248," + fluxA + ")"; ctx.lineWidth = 1.8;
+              var fx0 = side < 0 ? (cx - 28) : (cx + 28), fx1 = side < 0 ? (cx - 21) : (cx + 21);
+              for (var fa = 0; fa < 4; fa++) {
+                ctx.beginPath(); ctx.moveTo(fx0, spTop + 82 + fa * 26); ctx.lineTo(fx1, spTop + 82 + fa * 26); ctx.stroke();
+              }
+            }
+          }
+
+          // Spinning 3D Rotor Shaft
+          sdk.fillCyl3D(ctx, cx, spTop + 18, 22, spH + 6, 6, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec, pal.metalLight, null);
+          ctx.fillStyle = "rgba(251,191,36,0.14)";
+          ctx.fillRect(cx - 22, spTop + 64, 6, 118); ctx.fillRect(cx + 16, spTop + 64, 6, 118);
+          ctx.save();
+          ctx.beginPath(); ctx.rect(cx - 22, spTop + 62, 44, 122); ctx.clip();
+          for (var rs = 0; rs < 4; rs++) {
+            var ang = (rotPhase + rs / 4) * Math.PI * 2;
+            if (Math.cos(ang) > -0.15) {
+              var rx = cx - Math.sin(ang) * 20;
+              var rw = Math.max(2, 5.5 * Math.max(0.15, Math.cos(ang)));
+              ctx.fillStyle = pal.metalShadow; ctx.fillRect(rx - rw/2, spTop + 64, rw, 118);
+            }
+          }
+          ctx.restore();
+
+          // PSEUDO-3D ELLIPTICAL BALL BEARINGS (Upper + Lower Duplex Pair)
+          var bearingStress = (mode === "wobble") ? (0.5 + 0.5 * Math.sin(t * 14)) : (mode === "break" ? 0.6 : 0);
+          drawBearing3D(spTop + 26, 26, bearingStress * 0.3);
+          drawBearing3D(spTop + 196, 24, bearingStress);
+          drawBearing3D(spTop + 224, 24, bearingStress);
+
+          ctx.restore();
+        }
+
+        // 3. PSEUDO-3D SPINDLE NOSE, THREADS, ELLIPTICAL HEX NUT & ER COLLET
+        var noseY = spTop + spH + 6;
+        // Ambient occlusion shadow directly under spindle housing
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.beginPath(); ctx.ellipse(cx, noseY + 2, 56, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+        sdk.fillCyl3D(ctx, cx, noseY, 48, 48, 10, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec, null, pal.ink);
+        ctx.strokeStyle = pal.metalShadow; ctx.lineWidth = 2;
+        for (var th = 0; th < 4; th++) {
+          ctx.beginPath(); ctx.ellipse(cx, noseY + 14 + th * 7, 48, 8, 0, 0, Math.PI); ctx.stroke();
+        }
+
+        // 3D Clamping Hex Nut with elliptical bottom & rotating hex facets
+        sdk.fillCyl3D(ctx, cx, noseY + 40, 54, 44, 11, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalMid, pal.ink);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(cx - 52, noseY + 42, 104, 44); ctx.clip();
+        for (var hf = 0; hf < 6; hf++) {
+          var hang = (rotPhase + hf / 6) * Math.PI * 2;
+          if (Math.cos(hang) > 0.1) {
+            var hx = cx - Math.sin(hang) * 50;
+            ctx.fillStyle = "rgba(255,255,255," + (0.22 * Math.cos(hang)) + ")";
+            ctx.fillRect(hx - 6, noseY + 44, 12, 42);
+          }
+        }
+        ctx.restore();
+
+        if (cut > 0.35) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx - 26, noseY + 4); ctx.lineTo(cx + 26, noseY + 4);
+          ctx.lineTo(cx + 38, noseY + 84); ctx.lineTo(cx - 38, noseY + 84);
+          ctx.closePath();
+          ctx.fillStyle = "#080e1c"; ctx.fill();
+          ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.stroke();
+
+          ctx.translate(cx, noseY + 42);
+          ctx.rotate(wobbleAngle * 1.15);
+          ctx.beginPath();
+          ctx.moveTo(-21, -32); ctx.lineTo(21, -32); ctx.lineTo(31, 36); ctx.lineTo(-31, 36);
+          ctx.closePath();
+          var colG = ctx.createLinearGradient(-31, 0, 31, 0);
+          colG.addColorStop(0, pal.metalDark); colG.addColorStop(0.35, pal.metalSpec);
+          colG.addColorStop(0.7, pal.metalLight); colG.addColorStop(1, pal.metalShadow);
+          ctx.fillStyle = colG; ctx.fill();
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = pal.metalShadow; ctx.fillRect(-29, 20, 58, 5);
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-12, -30); ctx.lineTo(-14, 18); ctx.moveTo(12, -30); ctx.lineTo(14, 18); ctx.stroke();
+
+          if (mode === "dust" || mode === "wobble") {
+            ctx.fillStyle = pal.warn;
+            ctx.fillRect(20, -18, 8, 7); ctx.fillRect(23, -6, 7, 7); ctx.fillRect(26, 8, 6, 6);
+            var pulse = 0.55 + 0.45 * Math.sin(t * 9);
+            ctx.strokeStyle = "rgba(239,68,68," + pulse + ")"; ctx.lineWidth = 3;
+            ctx.beginPath(); sdk.arc(ctx, 24, -4, 18, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 4. TRUE PSEUDO-3D PERSPECTIVE OAK WORKPIECE (rotates cleanly with st.yaw & st.pitch!)
+        var woodY = 724;
+        var yaw = st.yaw || 0, pitch = st.pitch != null ? st.pitch : 18;
+        var yawShift = Math.sin(yaw * Math.PI / 180) * 65;
+
+        // Ground contact shadow shifting with angle
+        sdk.fillRR(ctx, 56 - yawShift * 0.25, woodY + 144, 616, 18, 8, "rgba(0,0,0,0.48)");
+
+        // Universal 3D perspective wood block (shows side face when yaw != 0, top face scales with pitch!)
+        sdk.box3D(ctx, cx, woodY + 72, 540, 142, 160, yaw, pitch, pal.woodHi, pal.woodBody, pal.woodDark, pal.ink);
+
+        // Front cutaway of milled slot (shifts slightly with yaw for 3D parallax)
+        var slotDepth = (mode === "break") ? 64 : 46;
+        var slotX = cx - 140 + yawShift * 0.18;
+        var slotG = ctx.createLinearGradient(0, woodY, 0, woodY + slotDepth);
+        slotG.addColorStop(0, "#090603"); slotG.addColorStop(1, "#26180d");
+        sdk.fillRR(ctx, slotX, woodY, 168, slotDepth, 2, slotG);
+        ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(slotX, woodY, 5, slotDepth);
+        if (mode === "burn") {
+          sdk.fillRR(ctx, cx - 36, woodY - 2, 72, slotDepth + 6, 4, "rgba(20,8,4,0.88)");
+          sdk.strokeRR(ctx, cx - 34, woodY, 68, slotDepth + 2, 4, "#f97316", 3);
+        }
+
+        // Contact AO shadow where bit enters the slot
+        ctx.fillStyle = "rgba(0,0,0,0.52)";
+        ctx.beginPath(); ctx.ellipse(cx, woodY + slotDepth - 4, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (mode === "wobble") {
+          ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = "rgba(56,189,248,0.65)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(cx, noseY + 42); ctx.lineTo(cx, woodY + 100); ctx.stroke(); ctx.restore();
+        }
+
+        // 5. PSEUDO-3D SYNCHRONIZED SPIRAL ENDMILL
+        ctx.save();
+        ctx.translate(cx, noseY + 84);
+        ctx.rotate(wobbleAngle * 2.2 + bendAngle);
+        var bitR = 14, bitH = 166;
+        if (!broken) {
+          sdk.fillCyl3D(ctx, 0, 0, bitR, bitH, 4.5, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec, null, pal.ink);
+          if (mode === "burn") {
+            var heatG = ctx.createLinearGradient(0, bitH - 72, 0, bitH);
+            heatG.addColorStop(0, "rgba(249,115,22,0)"); heatG.addColorStop(0.55, "rgba(249,115,22,0.55)"); heatG.addColorStop(1, "rgba(239,68,68,0.92)");
+            sdk.fillRR(ctx, -bitR, bitH - 72, bitR * 2, 72, 3, heatG);
+          }
+          ctx.save();
+          ctx.beginPath(); ctx.rect(-bitR, 24, bitR * 2, bitH - 24); ctx.clip();
+          var pitch = 28, flOff = rotPhase * pitch;
+          for (var fl = -1; fl < 8; fl++) {
+            var fy = 24 + fl * pitch - flOff;
+            ctx.strokeStyle = pal.ink; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(-bitR - 2, fy + 16); ctx.lineTo(bitR + 2, fy); ctx.stroke();
+            ctx.strokeStyle = (mode === "burn" && fy > 95) ? "#fde047" : pal.metalSpec; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-bitR - 2, fy + 12); ctx.lineTo(bitR + 2, fy - 4); ctx.stroke();
+            if (mode === "break" && fy > 92) {
+              ctx.fillStyle = "#b77942"; ctx.fillRect(-10, fy + 4, 20, 7);
+            }
+          }
+          ctx.restore();
+        } else {
+          sdk.fillCyl3D(ctx, 0, 0, bitR, 88, 4, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec, null, pal.ink);
+          ctx.save();
+          ctx.translate(breakAnim * 16, 94 + breakAnim * 8);
+          ctx.rotate(breakAnim * 0.42);
+          sdk.fillCyl3D(ctx, 0, 0, bitR, 70, 4, "#991b1b", "#ef4444", "#fca5a5", "#ffffff", "#fca5a5", "#ef4444");
+          ctx.restore();
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-22, 86); ctx.lineTo(-4, 96); ctx.lineTo(8, 84); ctx.lineTo(24, 94); ctx.stroke();
+          ctx.fillStyle = "#fde047";
+          ctx.fillRect(-18 - breakAnim * 36, 82 - breakAnim * 22, 6, 5);
+          ctx.fillRect(16 + breakAnim * 42, 86 - breakAnim * 16, 5, 5);
+        }
+        ctx.restore();
+
+        // 6. SCENE EFFECTS & SMART SCREEN-SPACE CALLOUTS
+        if (mode === "xray" && cut > 0.55) {
+          sdk.pinCallout(cx - 88, spTop + 120, "Охлаждение", pal.accent, "left", -44, 1.8);
+          sdk.pinCallout(cx + 46, spTop + 112, "Статор и ротор", pal.warn, "right", -34, 2.1);
+          sdk.pinCallout(cx - 56, spTop + 220, "Дуплекс-подшипники", pal.accent, "left", 16, 2.4);
+          sdk.pinCallout(cx + 32, noseY + 48, "Конус и цанга", pal.ok, "right", 22, 2.7);
+        } else if (mode === "dust") {
+          sdk.pinCallout(cx + 26, noseY + 38, "Пыль в конусе!", pal.danger, "right", -34, 1.25);
+          sdk.pinCallout(cx - 22, noseY + 62, "Перекос цанги", pal.warn, "left", 24, 1.55);
+        } else if (mode === "wobble") {
+          sdk.doubleArrow(ctx, cx - 58, noseY + 150, cx + 58, noseY + 150, pal.danger, 4);
+          sdk.cross(ctx, cx + 62, noseY + 112, 18, pal.danger);
+          sdk.pinCallout(cx - 16, noseY + 174, "Удар 1 кромкой", pal.danger, "left", 28, 1.25);
+          sdk.pinCallout(cx + 16, noseY + 132, "Биение оси", pal.warn, "right", -28, 1.55);
+        } else if (mode === "burn") {
+          for (var hr = 0; hr < 4; hr++) {
+            var rH = 16 + ((t * 42 + hr * 18) % 68);
+            ctx.strokeStyle = "rgba(249,115,22," + (1 - rH/72) + ")"; ctx.lineWidth = 3.5;
+            ctx.beginPath(); sdk.arc(ctx, cx, woodY + 26, rH, Math.PI, Math.PI * 2); ctx.stroke();
+          }
+          for (var sm = 0; sm < 6; sm++) {
+            var sp = (t * 0.9 + sm * 0.17) % 1;
+            ctx.fillStyle = "rgba(148,163,184," + (0.45 * (1 - sp)) + ")";
+            ctx.beginPath(); sdk.arc(ctx, cx + Math.sin(t*3 + sm)*18, woodY - 8 - sp * 62, 7 + sp * 12, 0, Math.PI*2); ctx.fill();
+          }
+          sdk.pinCallout(cx + 20, woodY + 14, "Нагар и трение", "#f97316", "right", -40, 1.25);
+          sdk.pinCallout(cx - 20, woodY + 24, "Перегрев кромки", pal.danger, "left", -12, 1.55);
+        } else if (mode === "break") {
+          var push = 10 + 18 * sdk.easeInOut(sdk.prog(lt, 0.5, 4.5));
+          sdk.arrow(ctx, cx - 90 + push, woodY - 12, cx - 22, woodY - 12, pal.danger, 5, 12);
+          sdk.arrow(ctx, cx + 90 - push, woodY - 12, cx + 22, woodY - 12, pal.danger, 5, 12);
+          sdk.pinCallout(cx - 24, woodY - 12, "Забитые канавки", pal.danger, "left", -46, 1.25);
+          if (broken) {
+            sdk.cross(ctx, cx + 58, woodY - 46, 20, pal.danger);
+            sdk.pinCallout(cx + 14, noseY + 178, "Излом хвостовика!", pal.warn, "right", -12, 4.7);
+          }
+        } else if (mode === "clean") {
+          for (var ch = 0; ch < 14; ch++) {
+            var cp = (t * 1.9 + ch * 0.11) % 1;
+            var dir = ch % 2 === 0 ? 1 : -1;
+            var chipX = cx + dir * (14 + cp * 98);
+            var chipY = woodY + 6 - Math.sin(cp * Math.PI) * 58 + cp * 26;
+            ctx.fillStyle = ch % 3 === 0 ? "#fde68a" : "#d99d62";
+            ctx.fillRect(chipX - 4, chipY - 3, 9, 6);
+          }
+          sdk.check(ctx, cx + 66, woodY - 44, 18, pal.ok);
+          sdk.arrow(ctx, cx - 90, woodY - 20, cx - 32, woodY - 20, pal.ok, 4, 10);
+          sdk.pinCallout(cx + 42, woodY - 16, "Отвод стружки", pal.ok, "right", -34, 1.25);
+          sdk.pinCallout(cx - 28, woodY - 20, "Баланс F / RPM", pal.accent, "left", -40, 1.55);
+        } else if (mode === "summary") {
+          sdk.check(ctx, cx + 112, noseY + 46, 18, pal.ok);
+          sdk.pinCallout(cx + 44, noseY + 46, "1. Чистый конус", pal.ok, "right", -20, 1.2);
+          sdk.pinCallout(cx - 26, woodY - 26, "2. Умеренный шаг Z", pal.accent, "left", -24, 1.5);
+          sdk.pinCallout(cx + 28, woodY + 34, "3. Звук и стружка", pal.warn, "right", 22, 1.8);
+        }
+      }
+    },
+    {
+      id: "demo_end_grain_iso",
+      style: "kraft",
+      title: "Торцевая разделочная доска",
+      subtitle: "Физика волокон · 2.5D",
+      badge: "ИЗОМЕТРИЯ · 2.5D",
+      music: "lofi_wood",
+      builtin: true,
+      scenes: [
+        {
+          title: "Почему нож щадит торцы",
+          tag: "ФИЗИКА ВОЛОКОН", color: "#22c55e", dur: 9,
+          sub: "На торцевой доске волокна стоят вертикально. Лезвие мягко раздвигает их, как щетину кисти, и кромка дольше остаётся острой.",
+          sfx: [{ t: 0.2, id: "whoosh" }, { t: 2.2, id: "plane" }, { t: 5.5, id: "ding" }],
+          draw: function(ctx, lt, dur, sdk) {
+            var chop = Math.abs(Math.sin(lt * 2.2)) * 28;
+            sdk.card(ctx, 28, 36, 596, 434, "rgba(251,191,36,0.48)");
+            sdk.badge(ctx, 326, 72, "ВЕРТИКАЛЬНЫЕ ВОЛОКНА 90°", "#fbbf24", "#0b1121", 13.5);
+            sdk.isoBlock(ctx, 130, 278, 320, 90, 96, "#c2854c", "#8c572b", "#6e411d", "#facc15");
+            for (var i = 0; i < 9; i++) sdk.fillRR(ctx, 146 + i * 32, 288, 12, 76, 4, i % 2 === 0 ? "#e3c095" : "#a66936");
+            ctx.save();
+            ctx.beginPath(); ctx.moveTo(276, 124 + chop); ctx.lineTo(312, 124 + chop); ctx.lineTo(294, 248 + chop); ctx.closePath();
+            ctx.fillStyle = "#e2e8f0"; ctx.fill(); ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.restore();
+            sdk.check(ctx, 560, 128, 24, "#22c55e");
+            sdk.text(ctx, "Лезвие раздвигает поры без глубоких борозд", 326, 424, 15, "#fef3c7", 800);
+          }
+        }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 6. SANDBOXED CARTRIDGE LOADER & STORAGE
+  // =========================================================================
+  var STORAGE_KEY = "reels_console_custom_cartridges_v5";
+  var customCarts = [];
+
+  function loadStoredCartridges() {
+    customCarts = [];
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      for (var i = 0; i < parsed.length; i++) {
+        if (parsed[i] && typeof parsed[i].code === "string") {
+          var compiled = compileCartridge(parsed[i].code);
+          if (compiled.ok) { compiled.cart._rawCode = parsed[i].code; customCarts.push(compiled.cart); }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveStoredCartridges() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customCarts.map(function(c) { return { id: c.id, code: c._rawCode }; })));
+    } catch (e) {}
+  }
+
+  function compileCartridge(code) {
+    if (typeof code !== "string" || !code.trim()) return { ok: false, error: "Пустой код." };
+    if (code.length > 180000) return { ok: false, error: "Лимит 180 КБ." };
+    var forbidden = /\b(fetch|XMLHttpRequest|WebSocket|eval|Function|document|window|localStorage|sessionStorage|indexedDB|importScripts|navigator|location|cookie|__proto__|constructor)\b/;
+    var m = code.match(forbidden);
+    if (m) return { ok: false, error: "Запрещённый идентификатор: " + m[1] };
+    try {
+      var fn = new Function(
+        "window","document","localStorage","sessionStorage","fetch","XMLHttpRequest","WebSocket","eval","Function","globalThis","self","navigator","location",
+        '"use strict";\n' + code
+      );
+      var obj = fn(undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined);
+      if (!obj || typeof obj !== "object" || !Array.isArray(obj.scenes) || obj.scenes.length === 0) {
+        return { ok: false, error: "Нужен объект с массивом scenes." };
+      }
+      var isCam = Boolean(obj.cameraMode && typeof obj.drawWorld === "function");
+      for (var i = 0; i < obj.scenes.length; i++) {
+        var sc = obj.scenes[i];
+        if (!sc || (!isCam && typeof sc.draw !== "function")) return { ok: false, error: "Нет draw в сцене #" + (i+1) };
+        sc.dur = Math.max(2, Math.min(60, Number(sc.dur) || 8));
+        sc.title = String(sc.title || ("Сцена " + (i+1)));
+        sc.tag = String(sc.tag || ("СЦЕНА " + (i+1)));
+        sc.color = String(sc.color || "#38bdf8");
+        sc.sub = String(sc.sub || "");
+        sc.sfx = Array.isArray(sc.sfx) ? sc.sfx : [];
+      }
+      obj.cameraMode = isCam;
+      obj.id = String(obj.id || ("custom_" + Date.now()));
+      obj.title = String(obj.title || "Без названия");
+      obj.badge = String(obj.badge || "REELS");
+      obj.music = String(obj.music || "science");
+      return { ok: true, cart: obj };
+    } catch (err) {
+      return { ok: false, error: "Ошибка JS: " + (err && err.message ? err.message : String(err)) };
+    }
+  }
+
+  function allCartridges() { return BUILTIN_CARTRIDGES.concat(customCarts); }
+
+  // =========================================================================
+  // 7. RENDER ENGINE (Parallax Background + Camera Shake + Vignette + Callouts)
+  // =========================================================================
+  var canvas = document.getElementById("stage");
+  var ctx = canvas.getContext("2d");
+
+  var offStage = document.createElement("canvas");
+  offStage.width = STAGE_W; offStage.height = STAGE_H;
+  var offCtx = offStage.getContext("2d");
+
+  var worldCanvas = document.createElement("canvas");
+  worldCanvas.width = 720; worldCanvas.height = 1280;
+  var worldCtx = worldCanvas.getContext("2d");
+
+  var pixCanvas = document.createElement("canvas");
+  var pixCtx = pixCanvas.getContext("2d");
+
+  var state = {
+    cart: BUILTIN_CARTRIDGES[0],
+    styleOverride: "auto",
+    tempo: 1.0,
+    musicMode: "auto",
+    playing: false,
+    exporting: false,
+    curTime: 0,
+    lastRaf: 0,
+    firedSfx: {},
+    scriptFlikiMode: false
+  };
+
+  function getTotalDur() {
+    var sum = 0, scenes = state.cart.scenes;
+    for (var i = 0; i < scenes.length; i++) sum += scenes[i].dur * state.tempo;
+    return Math.max(1, sum);
+  }
+
+  function getSceneAt(t) {
+    var acc = 0, scenes = state.cart.scenes;
+    for (var i = 0; i < scenes.length; i++) {
+      var d = scenes[i].dur * state.tempo;
+      if (t < acc + d || i === scenes.length - 1) {
+        var lt = Math.max(0, Math.min(d, t - acc)) / state.tempo;
+        return { index: i, scene: scenes[i], prev: i > 0 ? scenes[i - 1] : null, lt: lt, dur: scenes[i].dur };
+      }
+      acc += d;
+    }
+    return { index: 0, scene: scenes[0], prev: null, lt: 0, dur: scenes[0].dur };
+  }
+
+  function splitSubChunks(text, maxChars) {
+    var st = String(text || "").replace(/\s+/g, " ").trim();
+    if (!st) return [""];
+    if (st.length <= maxChars) return [st];
+    var words = st.split(" "), chunks = [], cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var cand = cur ? (cur + " " + words[i]) : words[i];
+      if (cand.length > maxChars && cur) { chunks.push(cur); cur = words[i]; }
+      else cur = cand;
+    }
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
+
+  function computeCamera(info, t, sdk) {
+    var sc = info.scene;
+    var def = { x: 360, y: 560, zoom: 1.0, zoomEnd: 1.0, yaw: 0, yawEnd: 0, pitch: 18, pitchEnd: 18 };
+    var target = sc.cam || def;
+    var prevCam = (info.prev && info.prev.cam) ? info.prev.cam : target;
+    var prevZoom = prevCam.zoomEnd != null ? prevCam.zoomEnd : (prevCam.zoom != null ? prevCam.zoom : 1.0);
+    var prevYaw = prevCam.yawEnd != null ? prevCam.yawEnd : (prevCam.yaw != null ? prevCam.yaw : 0);
+    var prevPitch = prevCam.pitchEnd != null ? prevCam.pitchEnd : (prevCam.pitch != null ? prevCam.pitch : 18);
+
+    var transP = sdk.easeInOut(sdk.prog(info.lt, 0, 1.25));
+    var pushP = sdk.easeInOut(sdk.prog(info.lt, 1.25, info.dur));
+
+    var x = sdk.lerp(prevCam.x != null ? prevCam.x : 360, target.x != null ? target.x : 360, transP);
+    var y = sdk.lerp(prevCam.y != null ? prevCam.y : 560, target.y != null ? target.y : 560, transP);
+
+    var tZoom = target.zoom != null ? target.zoom : 1.0;
+    var tZoomEnd = target.zoomEnd != null ? target.zoomEnd : tZoom;
+    var zoom = info.lt < 1.25 ? sdk.lerp(prevZoom, tZoom, transP) : sdk.lerp(tZoom, tZoomEnd, pushP);
+
+    var tYaw = target.yaw != null ? target.yaw : 0;
+    var tYawEnd = target.yawEnd != null ? target.yawEnd : tYaw;
+    var yaw = info.lt < 1.25 ? sdk.lerp(prevYaw, tYaw, transP) : sdk.lerp(tYaw, tYawEnd, pushP);
+
+    var tPitch = target.pitch != null ? target.pitch : 18;
+    var tPitchEnd = target.pitchEnd != null ? target.pitchEnd : tPitch;
+    var pitch = info.lt < 1.25 ? sdk.lerp(prevPitch, tPitch, transP) : sdk.lerp(tPitch, tPitchEnd, pushP);
+
+    // Micro camera shake on impact/wobble/break
+    var shakeAmp = sc.shake || 0;
+    if (sc.mode === "break" && info.lt >= 4.55 && info.lt <= 5.25) {
+      shakeAmp = 10 * (1 - (info.lt - 4.55) / 0.7);
+    }
+    var sx = shakeAmp ? Math.sin(t * 58) * shakeAmp : 0;
+    var sy = shakeAmp ? Math.cos(t * 47) * shakeAmp * 0.8 : 0;
+
+    var cFrom = sc.cutawayFrom != null ? sc.cutawayFrom : 1;
+    var cTo = sc.cutawayTo != null ? sc.cutawayTo : cFrom;
+    var cutaway = sdk.lerp(cFrom, cTo, sdk.easeInOut(sdk.prog(info.lt, 0.8, 3.0)));
+
+    return { x: x + sx, y: y + sy, zoom: sdk.clamp(zoom, 0.55, 3.5), yaw: yaw, pitch: pitch, cutaway: cutaway, focalY: 520 };
+  }
+
+  function drawBgAndGrid(targetCtx, theme, parallaxX, parallaxY, parallaxZ) {
+    var grad = targetCtx.createLinearGradient(0, 0, 0, 1280);
+    grad.addColorStop(0, theme.bgTop);
+    grad.addColorStop(1, theme.bgBot);
+    targetCtx.fillStyle = grad;
+    targetCtx.fillRect(0, 0, 720, 1280);
+
+    // Parallax coordinate grid (moves 3x slower than foreground -> 3D depth!)
+    targetCtx.save();
+    targetCtx.strokeStyle = theme.gridColor;
+    targetCtx.lineWidth = 1;
+    var step = theme.gridStep * (1 + ((parallaxZ || 1) - 1) * 0.25);
+    var ox = (-(parallaxX || 0) * 0.3) % step;
+    var oy = (-(parallaxY || 0) * 0.3) % step;
+    for (var gx = ox; gx < 720; gx += step) {
+      targetCtx.beginPath(); targetCtx.moveTo(gx, 0); targetCtx.lineTo(gx, 1280); targetCtx.stroke();
+    }
+    for (var gy = oy; gy < 1280; gy += step) {
+      targetCtx.beginPath(); targetCtx.moveTo(0, gy); targetCtx.lineTo(720, gy); targetCtx.stroke();
+    }
+    // Industrial hazard stripes at top & bottom borders
+    if (theme.hazard) {
+      targetCtx.fillStyle = "rgba(250,204,21,0.16)";
+      for (var hz = -40; hz < 760; hz += 28) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(hz, 0); targetCtx.lineTo(hz + 14, 0); targetCtx.lineTo(hz, 16); targetCtx.lineTo(hz - 14, 16);
+        targetCtx.closePath(); targetCtx.fill();
+      }
+    }
+    targetCtx.restore();
+  }
+
+  function renderScreenCallouts(targetCtx, queue, cam, lt, theme, sdk) {
+    if (!queue || queue.length === 0) return;
+    var isPixel = theme.id === "pixel8bit";
+    for (var i = 0; i < queue.length; i++) {
+      var item = queue[i];
+      var appear = sdk.prog(lt, item.delay, item.delay + 0.45);
+      if (appear <= 0.01) continue;
+      var lineP = sdk.easeOut(sdk.clamp(appear * 1.4, 0, 1));
+      var boxP = sdk.easeOutBack(sdk.clamp((appear - 0.25) / 0.75, 0, 1));
+
+      var sx = 360 + (item.wx - cam.x) * cam.zoom;
+      var sy = cam.focalY + (item.wy - cam.y) * cam.zoom;
+      if (sx < 10 || sx > 710 || sy < 180 || sy > 830) continue;
+
+      targetCtx.save();
+      targetCtx.font = "800 17px " + theme.font;
+      var bw = Math.min(280, targetCtx.measureText(item.label).width + 26);
+      var bh = 36;
+
+      var bx;
+      if (item.side === "left") {
+        bx = sdk.clamp(sx - 56 - bw, 18, Math.max(18, sx - bw - 18));
+        if (bx + bw > sx - 12) bx = 18;
+      } else {
+        bx = sdk.clamp(sx + 56, Math.min(702 - bw, sx + 18), 702 - bw);
+        if (bx < sx + 12) bx = 702 - bw;
+      }
+      var by = sdk.clamp(sy + item.yOffset - bh / 2, 204, 814 - bh);
+      var edgeX = item.side === "left" ? (bx + bw) : bx;
+      var edgeY = by + bh / 2;
+
+      targetCtx.strokeStyle = item.color;
+      targetCtx.lineWidth = isPixel ? 3 : 2.5;
+      targetCtx.beginPath();
+      targetCtx.moveTo(sx, sy);
+      targetCtx.lineTo(sdk.lerp(sx, edgeX, lineP), sdk.lerp(sy, edgeY, lineP));
+      targetCtx.stroke();
+
+      targetCtx.fillStyle = item.color;
+      targetCtx.beginPath(); sdk.arc(targetCtx, sx, sy, 5.5, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.fillStyle = "#ffffff";
+      targetCtx.beginPath(); sdk.arc(targetCtx, sx, sy, 2.2, 0, Math.PI * 2); targetCtx.fill();
+
+      if (boxP > 0.02) {
+        targetCtx.globalAlpha = sdk.clamp(boxP, 0, 1);
+        sdk.fillRR(targetCtx, bx + 4, by + 4, bw, bh, isPixel ? 0 : 7, "rgba(0,0,0,0.45)");
+        sdk.fillRR(targetCtx, bx, by, bw, bh, isPixel ? 0 : 7, theme.isLight ? "rgba(255,255,255,0.96)" : "rgba(9,15,29,0.95)");
+        sdk.strokeRR(targetCtx, bx, by, bw, bh, isPixel ? 0 : 7, item.color, isPixel ? 3 : 2);
+        sdk.text(targetCtx, item.label, bx + bw / 2, by + bh / 2 + 0.5, 16.5, item.color, 800, "center", bw - 14);
+      }
+      targetCtx.restore();
+    }
+  }
+
+  function drawFrame(t) {
+    var styleId = resolveStyleId(state.cart, state.styleOverride);
+    var theme = THEMES[styleId] || THEMES.flat;
+    var calloutQueue = [];
+    var sdk = makeSDK(theme, calloutQueue);
+    var info = getSceneAt(t);
+    var sc = info.scene;
+    var totalDur = getTotalDur();
+
+    if (state.cart.cameraMode && typeof state.cart.drawWorld === "function") {
+      var cam = computeCamera(info, t, sdk);
+      worldCtx.clearRect(0, 0, 720, 1280);
+      drawBgAndGrid(worldCtx, theme, cam.x - 360, cam.y - 520, cam.zoom);
+
+      worldCtx.save();
+      worldCtx.translate(360, cam.focalY);
+      worldCtx.scale(cam.zoom, cam.zoom);
+      worldCtx.translate(-cam.x, -cam.y);
+      try {
+        state.cart.drawWorld(worldCtx, {
+          lt: info.lt, dur: info.dur, totalT: t,
+          sceneIndex: info.index, scene: sc,
+          cutaway: cam.cutaway, zoom: cam.zoom,
+          yaw: cam.yaw, pitch: cam.pitch
+        }, sdk);
+      } catch (err) {
+        worldCtx.setTransform(1, 0, 0, 1, 0, 0);
+        sdk.text(worldCtx, "Ошибка: " + String(err.message || err), 360, 500, 18, "#fca5a5", 800, "center", 640);
+      }
+      worldCtx.restore();
+
+      if (theme.pixelScale < 1) {
+        var pw = Math.max(96, Math.round(720 * theme.pixelScale));
+        var ph = Math.max(160, Math.round(1280 * theme.pixelScale));
+        if (pixCanvas.width !== pw || pixCanvas.height !== ph) { pixCanvas.width = pw; pixCanvas.height = ph; }
+        pixCtx.imageSmoothingEnabled = false;
+        pixCtx.clearRect(0, 0, pw, ph);
+        pixCtx.drawImage(worldCanvas, 0, 0, pw, ph);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(pixCanvas, 0, 0, pw, ph, 0, 0, 720, 1280);
+        ctx.imageSmoothingEnabled = true;
+      } else {
+        ctx.drawImage(worldCanvas, 0, 0);
+      }
+
+      // Subtle cinematic vignette (focuses eye on mechanism)
+      if (!theme.isLight) {
+        var vig = ctx.createRadialGradient(360, 520, 220, 360, 640, 760);
+        vig.addColorStop(0, "rgba(0,0,0,0)");
+        vig.addColorStop(1, "rgba(0,0,0,0.42)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, 720, 1280);
+      }
+
+      if (theme.scanlines) {
+        ctx.fillStyle = "rgba(0,0,0,0.1)";
+        for (var sy = 0; sy < 1280; sy += 4) ctx.fillRect(0, sy, 720, 1);
+      }
+
+      renderScreenCallouts(ctx, calloutQueue, cam, info.lt, theme, sdk);
+
+      // Clean Top HUD
+      var topGrad = ctx.createLinearGradient(0, 0, 0, 200);
+      topGrad.addColorStop(0, theme.isLight ? "rgba(243,236,216,0.92)" : "rgba(7,11,20,0.88)");
+      topGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = topGrad; ctx.fillRect(0, 0, 720, 200);
+
+      sdk.badge(ctx, 166, 98, sc.speedBadge || sc.tag, sc.color, "#0b1121", 14);
+      sdk.badge(ctx, 566, 98, "ZOOM " + cam.zoom.toFixed(1) + "× · " + (info.index + 1) + "/" + state.cart.scenes.length, "rgba(15,23,42,0.85)", "#e2e8f0", 12.5);
+
+      ctx.save();
+      ctx.font = "900 28px " + theme.font;
+      ctx.fillStyle = theme.titleColor;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(sc.title, 360, 152, 652);
+      ctx.restore();
+
+      // Subtitle card
+      var subY = 838, subH = 178;
+      sdk.fillRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBg);
+      sdk.strokeRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBorder, theme.id === "pixel8bit" ? 4 : 2);
+      var chunks = splitSubChunks(sc.sub, 86);
+      var activeSub = chunks[Math.min(chunks.length - 1, Math.floor((info.lt / Math.max(0.1, info.dur)) * chunks.length))] || "";
+      ctx.save();
+      ctx.font = "700 24px " + theme.font;
+      var lines = sdk.wrapLines(ctx, activeSub, 604), lh = 34;
+      var startY = subY + subH / 2 - ((lines.length - 1) * lh) / 2;
+      ctx.fillStyle = theme.subTextColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (var li = 0; li < lines.length; li++) ctx.fillText(lines[li], 360, startY + li * lh, 608);
+      ctx.restore();
+
+      sdk.fillRR(ctx, 34, 1032, 652, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.24)");
+      sdk.fillRR(ctx, 34, 1032, Math.max(8, 652 * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
+
+    } else {
+      drawBgAndGrid(ctx, theme, 0, 0, 1);
+      sdk.badge(ctx, 152, 104, sc.tag, sc.color, "#0b1121", 14);
+      sdk.badge(ctx, 578, 104, (info.index + 1) + " / " + state.cart.scenes.length, "rgba(148,163,184,0.22)", theme.isLight ? "#0f172a" : "#e2e8f0", 13);
+      ctx.save();
+      ctx.font = "900 30px " + theme.font; ctx.fillStyle = theme.titleColor;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(sc.title, 360, 162, 652);
+      ctx.restore();
+
+      sdk.fillRR(ctx, STAGE_X, STAGE_Y, STAGE_W, STAGE_H, theme.stageRadius, theme.stageBg);
+      offCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+      try { sc.draw(offCtx, info.lt, info.dur, sdk); }
+      catch (err) { sdk.text(offCtx, "Ошибка сцены #" + (info.index + 1), STAGE_W/2, STAGE_H/2, 18, "#fca5a5", 800); }
+
+      ctx.save();
+      sdk.rr(ctx, STAGE_X, STAGE_Y, STAGE_W, STAGE_H, theme.stageRadius); ctx.clip();
+      if (theme.pixelScale < 1) {
+        var cpw = Math.max(64, Math.round(STAGE_W * theme.pixelScale));
+        var cph = Math.max(64, Math.round(STAGE_H * theme.pixelScale));
+        if (pixCanvas.width !== cpw || pixCanvas.height !== cph) { pixCanvas.width = cpw; pixCanvas.height = cph; }
+        pixCtx.imageSmoothingEnabled = false; pixCtx.clearRect(0, 0, cpw, cph);
+        pixCtx.drawImage(offStage, 0, 0, cpw, cph);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(pixCanvas, 0, 0, cpw, cph, STAGE_X, STAGE_Y, STAGE_W, STAGE_H);
+        ctx.imageSmoothingEnabled = true;
+      } else { ctx.drawImage(offStage, STAGE_X, STAGE_Y); }
+      ctx.restore();
+      sdk.strokeRR(ctx, STAGE_X, STAGE_Y, STAGE_W, STAGE_H, theme.stageRadius, theme.stageBorder, theme.id === "pixel8bit" ? 4 : 2.5);
+
+      var subY2 = 816, subH2 = 192;
+      sdk.fillRR(ctx, STAGE_X, subY2, STAGE_W, subH2, theme.stageRadius, theme.subBoxBg);
+      sdk.strokeRR(ctx, STAGE_X, subY2, STAGE_W, subH2, theme.stageRadius, theme.subBoxBorder, theme.id === "pixel8bit" ? 4 : 2);
+      var chunks2 = splitSubChunks(sc.sub, 86);
+      var activeSub2 = chunks2[Math.min(chunks2.length - 1, Math.floor((info.lt / Math.max(0.1, info.dur)) * chunks2.length))] || "";
+      ctx.save();
+      ctx.font = "700 24px " + theme.font;
+      var lines2 = sdk.wrapLines(ctx, activeSub2, STAGE_W - 48), lh2 = 34;
+      var startY2 = subY2 + subH2 / 2 - ((lines2.length - 1) * lh2) / 2;
+      ctx.fillStyle = theme.subTextColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (var li2 = 0; li2 < lines2.length; li2++) ctx.fillText(lines2[li2], 360, startY2 + li2 * lh2, STAGE_W - 44);
+      ctx.restore();
+
+      sdk.fillRR(ctx, STAGE_X, 1028, STAGE_W, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.22)");
+      sdk.fillRR(ctx, STAGE_X, 1028, Math.max(8, STAGE_W * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
+    }
+  }
+
+  function triggerSfxForTime(t) {
+    var info = getSceneAt(t), sfxList = info.scene.sfx || [];
+    for (var i = 0; i < sfxList.length; i++) {
+      var cue = sfxList[i], key = info.index + "_" + i;
+      if (!state.firedSfx[key] && info.lt >= cue.t && info.lt <= cue.t + 0.35) {
+        state.firedSfx[key] = true;
+        playSFX(cue.id);
+      }
+    }
+  }
+
+  function formatTime(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    return (Math.floor(s/60) < 10 ? "0" : "") + Math.floor(s/60) + ":" + (s%60 < 10 ? "0" : "") + (s%60);
+  }
+
+  function updateTimeUI() {
+    var tot = getTotalDur();
+    document.getElementById("timeLabel").textContent = formatTime(state.curTime) + " / " + formatTime(tot);
+    document.getElementById("scrubber").value = Math.round((state.curTime / tot) * 1000);
+  }
+
+  function loop(ts) {
+    if (!state.playing) return;
+    if (!state.lastRaf) state.lastRaf = ts;
+    var dt = Math.min(0.1, (ts - state.lastRaf) / 1000);
+    state.lastRaf = ts;
+    state.curTime += dt;
+    var tot = getTotalDur();
+    if (state.curTime >= tot) {
+      state.curTime = tot; drawFrame(state.curTime); updateTimeUI();
+      if (state.exporting) finishExport();
+      stopPlayback(); return;
+    }
+    triggerSfxForTime(state.curTime);
+    drawFrame(state.curTime);
+    updateTimeUI();
+    requestAnimationFrame(loop);
+  }
+
+  function startPlayback() {
+    ensureAudio();
+    if (state.curTime >= getTotalDur() - 0.05) { state.curTime = 0; state.firedSfx = {}; }
+    state.playing = true; state.lastRaf = 0;
+    document.getElementById("btnPlay").textContent = "⏸ Пауза";
+    startMusic(resolveMusicMode());
+    startVoiceAt(state.curTime);
+    requestAnimationFrame(loop);
+  }
+
+  function stopPlayback() {
+    state.playing = false;
+    document.getElementById("btnPlay").textContent = "▶ Старт";
+    stopMusic(); stopVoice();
+  }
+
+  // =========================================================================
+  // 8. EXPORT (MediaRecorder + fixMP4Buffer)
+  // =========================================================================
+  var recorder = null, recChunks = [], recAborted = false;
+
+  function startExport() {
+    if (state.exporting) return;
+    if (!canvas.captureStream || typeof MediaRecorder === "undefined") { setExportStatus("MediaRecorder не поддерживается", true); return; }
+    ensureAudio(); stopPlayback();
+    state.curTime = 0; state.firedSfx = {}; recChunks = []; recAborted = false; state.exporting = true;
+
+    var tracks = canvas.captureStream(30).getVideoTracks();
+    if (mediaDest && mediaDest.stream) {
+      var aTracks = mediaDest.stream.getAudioTracks();
+      for (var i = 0; i < aTracks.length; i++) tracks.push(aTracks[i]);
+    }
+    var mixed = new MediaStream(tracks);
+    var candidates = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    var mime = "";
+    for (var c = 0; c < candidates.length; c++) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[c])) { mime = candidates[c]; break; }
+    }
+    try {
+      recorder = mime ? new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 4500000 }) : new MediaRecorder(mixed);
+    } catch (e) { state.exporting = false; setExportStatus("Ошибка: " + e.message, true); return; }
+
+    recorder.ondataavailable = function(ev) { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+    recorder.onstop = function() {
+      document.getElementById("btnExport").disabled = false;
+      document.getElementById("btnCancelExport").style.display = "none";
+      state.exporting = false;
+      if (recAborted || recChunks.length === 0) { setExportStatus("Отменено", false); return; }
+      var isMp4 = (mime || "").indexOf("mp4") !== -1;
+      var blob = new Blob(recChunks, { type: mime || "video/webm" });
+      var durSec = getTotalDur();
+      if (isMp4 && blob.arrayBuffer) {
+        blob.arrayBuffer().then(function(ab) {
+          downloadBlob(new Blob([fixMP4Buffer(ab, durSec)], { type: "video/mp4" }), state.cart.id + ".mp4");
+          setExportStatus("Скачан MP4 (" + Math.round(durSec) + " с)", false, true);
+        }).catch(function() {
+          downloadBlob(blob, state.cart.id + ".mp4"); setExportStatus("Скачан MP4", false, true);
+        });
+      } else {
+        downloadBlob(blob, state.cart.id + (isMp4 ? ".mp4" : ".webm"));
+        setExportStatus("Скачан файл", false, true);
+      }
+    };
+    document.getElementById("btnExport").disabled = true;
+    document.getElementById("btnCancelExport").style.display = "inline-block";
+    setExportStatus("Запись (" + Math.round(getTotalDur()) + " с)...", false);
+    recorder.start(250);
+    startPlayback();
+  }
+
+  function finishExport() { if (recorder && recorder.state !== "inactive") { try { recorder.stop(); } catch (e) {} } }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+    document.body.appendChild(a); a.click();
+    setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function setExportStatus(msg, isErr, isOk) {
+    var el = document.getElementById("exportStatus");
+    el.textContent = msg;
+    el.className = "status" + (isErr ? " err" : (isOk ? " ok" : ""));
+  }
+
+  // =========================================================================
+  // 9. FLIKI SCRIPT & MINIMALIST UI
+  // =========================================================================
+  var FLIKI_REPLACEMENTS = [
+    [/\bжестк/gi,"жёстк"],[/\bлегк/gi,"лёгк"],[/\bпоперек\b/gi,"поперёк"],[/\bповедет\b/gi,"поведёт"],
+    [/\bпереживет\b/gi,"переживёт"],[/\bнадежн/gi,"надёжн"],[/\bтепл/gi,"тёпл"],[/\bтемн/gi,"тёмн"],
+    [/\bтверд/gi,"твёрд"],[/\bпо Z\b/g,"по оси зэт"],[/\b18 тысяч\b/g,"восемнадцать тысяч"],
+    [/\bв 30 раз\b/g,"в тридцать раз"],[/\bмм\b/gi,"миллиметров"],[/\bоб\/мин\b/gi,"оборотов в минуту"],[/\s—\s/g,", "]
+  ];
+
+  function buildScriptText(flikiMode) {
+    var txt = state.cart.scenes.map(function(s) { return s.sub; }).join("\n\n");
+    if (flikiMode) {
+      for (var i = 0; i < FLIKI_REPLACEMENTS.length; i++) txt = txt.replace(FLIKI_REPLACEMENTS[i][0], FLIKI_REPLACEMENTS[i][1]);
+    }
+    return txt;
+  }
+
+  function renderScriptTab() {
+    var txt = buildScriptText(state.scriptFlikiMode);
+    var words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+    document.getElementById("scriptBox").textContent = txt;
+    document.getElementById("scriptStats").textContent = "Слов: " + words + " · Речь: ~" + Math.round(words / 2.05) + " с · Видео: " + Math.round(getTotalDur()) + " с";
+  }
+
+  function renderCartridgeList() {
+    var box = document.getElementById("cartList");
+    box.textContent = "";
+    allCartridges().forEach(function(c) {
+      var item = document.createElement("div");
+      item.className = "cart-item" + (state.cart.id === c.id ? " active" : "");
+      var title = document.createElement("strong"); title.textContent = c.title; item.appendChild(title);
+      var meta = document.createElement("div"); meta.className = "cart-meta";
+      meta.textContent = THEMES[resolveStyleId(c, "auto")].name + (c.cameraMode ? " · Camera" : "");
+      item.appendChild(meta);
+      var row = document.createElement("div"); row.className = "row";
+      var btnLoad = document.createElement("button"); btnLoad.className = "btn sm primary";
+      btnLoad.textContent = state.cart.id === c.id ? "Активен" : "Открыть";
+      btnLoad.addEventListener("click", function() { selectCartridge(c); switchTab("player"); });
+      row.appendChild(btnLoad);
+      if (!c.builtin) {
+        var btnDel = document.createElement("button"); btnDel.className = "btn sm danger"; btnDel.textContent = "Удалить";
+        btnDel.addEventListener("click", function() {
+          customCarts = customCarts.filter(function(x) { return x.id !== c.id; });
+          saveStoredCartridges();
+          if (state.cart.id === c.id) selectCartridge(BUILTIN_CARTRIDGES[0]);
+          renderCartridgeList();
+        });
+        row.appendChild(btnDel);
+      }
+      item.appendChild(row); box.appendChild(item);
+    });
+  }
+
+  function selectCartridge(cart) {
+    stopPlayback();
+    state.cart = cart; state.curTime = 0; state.firedSfx = {};
+    renderCartridgeList(); renderScriptTab(); drawFrame(0); updateTimeUI();
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll("#tabNav .tab-btn").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tabId); });
+    document.querySelectorAll(".pane").forEach(function(p) { p.classList.toggle("active", p.id === "pane-" + tabId); });
+  }
+
+  function initSfxGrid() {
+    var grid = document.getElementById("sfxGrid"); grid.textContent = "";
+    SFX_LIST.forEach(function(id) {
+      var b = document.createElement("button"); b.className = "btn sm"; b.textContent = "▶ " + id;
+      b.addEventListener("click", function() { playSFX(id); });
+      grid.appendChild(b);
+    });
+  }
+
+  // Events
+  document.querySelectorAll("#tabNav .tab-btn").forEach(function(btn) { btn.addEventListener("click", function() { switchTab(btn.dataset.tab); }); });
+  document.getElementById("btnPlay").addEventListener("click", function() { if (state.playing) stopPlayback(); else startPlayback(); });
+  document.getElementById("btnRestart").addEventListener("click", function() { state.curTime = 0; state.firedSfx = {}; drawFrame(0); updateTimeUI(); if (state.playing) startVoiceAt(0); });
+  document.getElementById("scrubber").addEventListener("input", function(e) {
+    state.curTime = (Number(e.target.value) / 1000) * getTotalDur();
+    state.firedSfx = {}; drawFrame(state.curTime); updateTimeUI();
+    if (state.playing) startVoiceAt(state.curTime);
+  });
+  document.querySelectorAll("#stylePills .pill").forEach(function(p) {
+    p.addEventListener("click", function() {
+      state.styleOverride = p.dataset.style;
+      document.querySelectorAll("#stylePills .pill").forEach(function(x) { x.classList.toggle("active", x === p); });
+      drawFrame(state.curTime);
+      if (state.playing && state.musicMode === "auto") startMusic(resolveMusicMode());
+    });
+  });
+  document.querySelectorAll("#tempoPills .pill").forEach(function(p) {
+    p.addEventListener("click", function() {
+      state.tempo = Number(p.dataset.tempo) || 1.0;
+      document.querySelectorAll("#tempoPills .pill").forEach(function(x) { x.classList.toggle("active", x === p); });
+      renderScriptTab(); updateTimeUI(); drawFrame(state.curTime);
+    });
+  });
+  document.getElementById("musicSelect").addEventListener("change", function(e) {
+    state.musicMode = e.target.value;
+    if (state.playing) startMusic(resolveMusicMode());
+  });
+  document.getElementById("voiceInput").addEventListener("change", function(e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    ensureAudio();
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      audioCtx.decodeAudioData(ev.target.result.slice(0), function(buf) {
+        voiceBuffer = buf; voiceName = file.name;
+        document.getElementById("voiceInfo").textContent = voiceName + " (" + buf.duration.toFixed(1) + " с)";
+        document.getElementById("btnClearVoice").style.display = "inline-block";
+      }, function() { document.getElementById("voiceInfo").textContent = "Ошибка декодирования"; });
+    };
+    reader.readAsArrayBuffer(file);
+  });
+  document.getElementById("btnClearVoice").addEventListener("click", function() {
+    stopVoice(); voiceBuffer = null; voiceName = "";
+    document.getElementById("voiceInput").value = "";
+    document.getElementById("voiceInfo").textContent = "Не загружена";
+    document.getElementById("btnClearVoice").style.display = "none";
+  });
+  document.getElementById("btnExport").addEventListener("click", startExport);
+  document.getElementById("btnCancelExport").addEventListener("click", function() { recAborted = true; stopPlayback(); finishExport(); });
+  document.getElementById("btnAddCart").addEventListener("click", function() {
+    var code = document.getElementById("cartInput").value;
+    var res = compileCartridge(code);
+    var st = document.getElementById("cartStatus");
+    if (!res.ok) { st.textContent = res.error; st.className = "status err"; return; }
+    res.cart._rawCode = code;
+    customCarts = customCarts.filter(function(x) { return x.id !== res.cart.id; });
+    customCarts.push(res.cart); saveStoredCartridges(); selectCartridge(res.cart);
+    st.textContent = "Загружено: " + res.cart.title; st.className = "status ok";
+    switchTab("player");
+  });
+  document.getElementById("btnClearInput").addEventListener("click", function() { document.getElementById("cartInput").value = ""; });
+
+  function updateScriptBtnState() {
+    document.getElementById("btnScriptRaw").className = "btn sm" + (!state.scriptFlikiMode ? " primary" : "");
+    document.getElementById("btnScriptFliki").className = "btn sm" + (state.scriptFlikiMode ? " warn" : "");
+  }
+  document.getElementById("btnScriptRaw").addEventListener("click", function() { state.scriptFlikiMode = false; updateScriptBtnState(); renderScriptTab(); });
+  document.getElementById("btnScriptFliki").addEventListener("click", function() { state.scriptFlikiMode = true; updateScriptBtnState(); renderScriptTab(); });
+  document.getElementById("btnCopyScript").addEventListener("click", function() {
+    var txt = buildScriptText(state.scriptFlikiMode), btn = document.getElementById("btnCopyScript");
+    function ok() { btn.textContent = "✓ Готово"; setTimeout(function() { btn.textContent = "Копировать"; }, 1200); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(ok).catch(function() {
+        var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); ok(); } catch(e) {} document.body.removeChild(ta);
+      });
+    } else {
+      var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch(e) {} document.body.removeChild(ta);
+    }
+  });
+  updateScriptBtnState();
+
+  function bindVol(inputId, labelId, setter) {
+    var inp = document.getElementById(inputId), lbl = document.getElementById(labelId);
+    inp.addEventListener("input", function() { lbl.textContent = inp.value + "%"; ensureAudio(); setter(Number(inp.value) / 100); });
+  }
+  bindVol("volVoice", "volVoiceVal", function(v) { if (voiceGain) voiceGain.gain.value = v; });
+  bindVol("volSfx", "volSfxVal", function(v) { if (sfxGain) sfxGain.gain.value = v; });
+  bindVol("volMusic", "volMusicVal", function(v) { if (musicGain) musicGain.gain.value = v; });
+
+  loadStoredCartridges();
+  initSfxGrid();
+  selectCartridge(BUILTIN_CARTRIDGES[0]);
+})();
 </script>
 </body>
 </html>
