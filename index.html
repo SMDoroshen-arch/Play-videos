@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio · v9.3</title>
+<title>Reels Studio · v10.1 (Beat-Sync)</title>
 <style>
   :root {
     --bg: #070b14;
@@ -132,7 +132,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9.3</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v10.1</span></div>
     <nav class="tabs" id="tabNav">
       <button class="tab-btn active" data-tab="player">Плеер</button>
       <button class="tab-btn" data-tab="cartridges">Ролики</button>
@@ -205,12 +205,22 @@
           </div>
         </div>
 
-        <div>
-          <div class="lbl">Темп</div>
-          <div class="row" id="tempoPills">
-            <button class="pill active" data-tempo="1">1.0×</button>
-            <button class="pill" data-tempo="1.2">1.2×</button>
-            <button class="pill" data-tempo="1.4">1.4×</button>
+        <div class="row" style="justify-content:space-between; gap:12px;">
+          <div>
+            <div class="lbl">Темп</div>
+            <div class="row" id="tempoPills">
+              <button class="pill active" data-tempo="1">1.0×</button>
+              <button class="pill" data-tempo="1.2">1.2×</button>
+              <button class="pill" data-tempo="1.4">1.4×</button>
+            </div>
+          </div>
+          <div>
+            <div class="lbl">Субтитры</div>
+            <div class="row" id="subPills">
+              <button class="pill active" data-sub="auto">Авто</button>
+              <button class="pill" data-sub="off">Выкл (Визуал)</button>
+              <button class="pill" data-sub="on">Вкл</button>
+            </div>
           </div>
         </div>
 
@@ -299,7 +309,7 @@
       bgTop: "#0e1526", bgBot: "#080c17", gridColor: "rgba(56,189,248,0.12)", gridStep: 28,
       stageBg: "#11192c", stageBorder: "#facc15", stageRadius: 0, cardBg: "#17223a", cardRadius: 0,
       titleColor: "#fde047", subTitleColor: "#93c5fd", subBoxBg: "rgba(11,17,33,0.93)", subBoxBorder: "#facc15", subTextColor: "#f8fafc",
-      font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', pixelScale: 0.48, scanlines: true, hatch: false, hazard: false, isLight: false,
+      font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', pixelScale: 0.42, scanlines: false, hatch: false, hazard: false, isLight: false,
       palette: {
         metalShadow: "#1e293b", metalDark: "#334155", metalMid: "#64748b", metalLight: "#cbd5e1", metalSpec: "#f8fafc",
         copperDark: "#92400e", copper: "#d97706", copperHi: "#fcd34d",
@@ -860,7 +870,52 @@
       card: card, text: text, wrapLines: wrapLines, badge: badge,
       arrow: arrow, doubleArrow: doubleArrow, callout: callout, pinCallout: pinCallout,
       droplet: droplet, molecule: molecule, loupe: loupe, meter: meter,
-      check: check, cross: cross, isoBlock: isoBlock
+      check: check, cross: cross, isoBlock: isoBlock,
+      // PixelUnseen-style outlined retro headline text
+      pixelText: function(ctx, str, x, y, size, fill, outlineW) {
+        ctx.save();
+        ctx.font = "900 " + (size || 36) + "px " + font;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = outlineW || Math.max(6, Math.round((size || 36) * 0.22));
+        ctx.strokeStyle = "#060911";
+        ctx.strokeText(String(str), x, y, 660);
+        ctx.fillStyle = fill || "#ffffff";
+        ctx.fillText(String(str), x, y, 660);
+        ctx.restore();
+      },
+      // Top-left time counter + segmented pixel progress bar (like ~1 MIN, ~8 HOURS, ~2 YEARS)
+      timeHud: function(ctx, label, frac, accent) {
+        if (!label) return;
+        ctx.save();
+        ctx.font = "900 32px " + font;
+        ctx.textAlign = "left"; ctx.textBaseline = "top";
+        ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "#060911";
+        ctx.strokeText(String(label), 34, 86);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(String(label), 34, 86);
+        // Segmented pixel bar underneath
+        var segs = 12, sw = 12, gap = 4, bx = 34, by = 128;
+        var filled = Math.round(clamp(frac || 0, 0, 1) * segs);
+        for (var i = 0; i < segs; i++) {
+          ctx.fillStyle = "#060911";
+          ctx.fillRect(bx + i * (sw + gap) - 2, by - 2, sw + 4, 12);
+          ctx.fillStyle = i < filled ? (accent || "#facc15") : "#334155";
+          ctx.fillRect(bx + i * (sw + gap), by, sw, 8);
+        }
+        ctx.restore();
+      },
+      // Crisp vertical pointer line from short title down to exact detail
+      pinLine: function(ctx, x, yTop, yBot) {
+        ctx.save();
+        ctx.strokeStyle = "#060911"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, yBot); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, yBot); ctx.stroke();
+        ctx.fillStyle = "#060911"; ctx.fillRect(x - 5, yBot - 5, 10, 10);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 3, yBot - 3, 6, 6);
+        ctx.restore();
+      }
     };
   }
 
@@ -1090,14 +1145,57 @@
         var ok = audioCtx.createOscillator();
         var gk = audioCtx.createGain();
         ok.type = "sine";
-        ok.frequency.setValueAtTime(115, now);
-        ok.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-        gk.gain.setValueAtTime(0.26 * duck, now);
+        ok.frequency.setValueAtTime(135, now);
+        ok.frequency.exponentialRampToValueAtTime(40, now + 0.09);
+        gk.gain.setValueAtTime(0.3 * duck, now);
         gk.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
         ok.connect(gk); gk.connect(musicGain);
         ok.start(now); ok.stop(now + 0.11);
       }
+      // Crisp 8-bit snare on off-beats (step 2, 6, ...) for chiptune / industrial / cyber / tech
+      if (stepIdx % 4 === 2 && (mode === "chiptune" || mode === "industrial_beat" || mode === "cyber_synth" || mode === "tech")) {
+        var snSrc = audioCtx.createBufferSource();
+        snSrc.buffer = makeNoiseBuffer(0.075);
+        var snFlt = audioCtx.createBiquadFilter();
+        snFlt.type = "highpass"; snFlt.frequency.setValueAtTime(1800, now);
+        var snG = audioCtx.createGain();
+        snG.gain.setValueAtTime(0.14 * duck, now);
+        snG.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        snSrc.connect(snFlt); snFlt.connect(snG); snG.connect(musicGain);
+        snSrc.start(now); snSrc.stop(now + 0.08);
+      }
     }
+    // Crisp 8-bit hi-hat tick on odd eighth-notes in chiptune
+    if (stepIdx % 2 === 1 && (mode === "chiptune" || mode === "industrial_beat")) {
+      var hhSrc = audioCtx.createBufferSource();
+      hhSrc.buffer = makeNoiseBuffer(0.025);
+      var hhFlt = audioCtx.createBiquadFilter();
+      hhFlt.type = "highpass"; hhFlt.frequency.setValueAtTime(6500, now);
+      var hhG = audioCtx.createGain();
+      hhG.gain.setValueAtTime(0.07 * duck, now);
+      hhG.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+      hhSrc.connect(hhFlt); hhFlt.connect(hhG); hhG.connect(musicGain);
+      hhSrc.start(now); hhSrc.stop(now + 0.03);
+    }
+  }
+
+  function getBeatInfo(t) {
+    var mode = resolveMusicMode();
+    var tr = MUSIC_TRACKS[mode] || MUSIC_TRACKS.chiptune;
+    var stepSec = (60 / tr.bpm) / 2; // eighth-note step
+    var exactStep = Math.max(0, t) / stepSec;
+    var stepIdx = Math.floor(exactStep);
+    var stepFrac = exactStep - stepIdx;
+    var beatIdx = Math.floor(stepIdx / 2);
+    var beatFrac = (exactStep / 2) - beatIdx;
+    // Sharp punchy decay from 1.0 -> 0.0 on every beat and every step
+    var beatPulse = Math.pow(1 - Math.min(1, beatFrac * 2.2), 2);
+    var stepPulse = Math.pow(1 - Math.min(1, stepFrac * 2.5), 2);
+    return {
+      bpm: tr.bpm, stepSec: stepSec,
+      stepIdx: stepIdx, beatIdx: beatIdx,
+      stepPulse: stepPulse, beatPulse: beatPulse
+    };
   }
 
   function updateMusicForTime(t) {
@@ -1108,6 +1206,21 @@
     if (stepIdx !== lastMusicStepPlayed) {
       lastMusicStepPlayed = stepIdx;
       playMusicStep(activeMusicMode, stepIdx);
+
+      // Rhythmic Beat-Sync SFX (e.g. crunch/sizzle/tick locked to the exact beat!)
+      var info = getSceneAt(t);
+      var bs = info && info.scene && info.scene.beatSfx;
+      if (bs && bs.id) {
+        var every = Math.max(1, bs.every || 2);
+        var offset = bs.offset || 0;
+        if ((stepIdx - offset) % every === 0) {
+          var fromT = bs.from != null ? bs.from : 0;
+          var toT = bs.to != null ? bs.to : 999;
+          if (info.lt >= fromT && info.lt <= toT) {
+            playSFX(bs.id);
+          }
+        }
+      }
     }
   }
 
@@ -1190,6 +1303,218 @@
   // 5. BUILT-IN FLAGSHIP CAMERA CUTAWAY CARTRIDGE (Enhanced 3D Depth + Shake)
   // =========================================================================
   var BUILTIN_CARTRIDGES = [
+    {
+      id: "pixelunseen_cnc_bit_burn_v2",
+      style: "pixel8bit",
+      cameraMode: true,
+      pixelUnseen: true,
+      noSubtitles: true,
+      title: "Как ломается фреза ЧПУ (Beat-Sync)",
+      subtitle: "8-Bit PixelUnseen · Всё в такт биту",
+      badge: "8-BIT · BEAT-SYNC",
+      music: "chiptune",
+      builtin: true,
+      scenes: [
+        {
+          title: "Интро", tag: "INTRO", color: "#facc15", dur: 3.6,
+          heroTitle: "КАК ЛОМАЕТСЯ\nФРЕЗА ЧПУ", heroSub: "В ТАКТ · ОТ НАГАРА ДО ИЗЛОМА",
+          cam: { x: 360, y: 540, zoom: 1.0, zoomEnd: 1.08, yaw: 0, pitch: 0 },
+          mode: "intro", sub: "",
+          beatSfx: { every: 4, id: "chip_fly" },
+          sfx: [{ t: 0.05, id: "whoosh" }]
+        },
+        {
+          title: "Замедление", tag: "SLOW", color: "#38bdf8", dur: 4.5,
+          shortLabel: "МЕДЛЕННАЯ ПОДАЧА", shortSub: "Фреза не режет — трёт дерево", labelY: 215, pinToY: 540,
+          cam: { x: 360, y: 660, zoom: 2.0, zoomEnd: 2.35, yaw: 0, pitch: 0 },
+          mode: "slow", sub: "",
+          beatSfx: { every: 2, id: "tick" },
+          sfx: [{ t: 0.05, id: "cam_zoom" }]
+        },
+        {
+          title: "Трение и нагрев", tag: "HEAT", color: "#f97316", dur: 5.0,
+          timeLabel: "~10 СЕК", shortLabel: "ТРЕНИЕ И ЖАР", shortSub: "Кромка раскаляется докрасна", labelY: 225, pinToY: 575,
+          cam: { x: 360, y: 710, zoom: 2.4, zoomEnd: 2.55, yaw: 0, pitch: 0 },
+          mode: "heat", sub: "",
+          beatSfx: { every: 2, id: "sizzle" }
+        },
+        {
+          title: "Нагар на кромке", tag: "CHAR", color: "#facc15", dur: 5.0,
+          timeLabel: "~2 МИН", shortLabel: "НАГАР ЛИПНЕТ", shortSub: "Смола и уголь забивают паз", labelY: 225, pinToY: 580,
+          cam: { x: 360, y: 720, zoom: 2.55, zoomEnd: 2.65, yaw: 0, pitch: 0 },
+          mode: "char", sub: "",
+          beatSfx: { every: 2, id: "fizz" }
+        },
+        {
+          title: "Забитая канавка", tag: "CLOG", color: "#ef4444", dur: 5.0,
+          timeLabel: "~5 МИН", shortLabel: "КАНАВКА ЗАБИТА", shortSub: "Стружке некуда выходить", labelY: 225, pinToY: 565,
+          cam: { x: 360, y: 715, zoom: 2.65, zoomEnd: 2.75, yaw: 0, pitch: 0 },
+          mode: "clog", shakeWindow: { from: 2.8, to: 4.0, amp: 5.0 }, sub: "",
+          beatSfx: { every: 2, id: "wood_tap" },
+          sfx: [{ t: 2.8, id: "creak" }]
+        },
+        {
+          title: "Излом!", tag: "SNAP", color: "#ef4444", dur: 5.4,
+          timeLabel: "~6 МИН", shortLabel: "ИЗЛОМ!", shortSub: "Твёрдый сплав не гнётся", labelColor: "#ef4444", labelY: 225, pinToY: 540,
+          cam: { x: 360, y: 700, zoom: 2.5, zoomEnd: 2.2, yaw: 0, pitch: 0 },
+          mode: "snap", shakeWindow: { from: 1.05, to: 2.25, amp: 11.0 }, sub: "",
+          sfx: [{ t: 1.05, id: "metal_clang" }, { t: 1.1, id: "crack" }, { t: 1.25, id: "sub_drop" }, { t: 2.8, id: "retro_fail" }]
+        },
+        {
+          title: "Перемотка", tag: "REWIND", color: "#38bdf8", dur: 3.6,
+          timeLabel: "⏪ REWIND", shortLabel: "ПОВТОР", labelColor: "#facc15", labelY: 225,
+          cam: { x: 360, y: 540, zoom: 1.0, zoomEnd: 1.0, yaw: 0, pitch: 0 },
+          mode: "rewind", sub: "",
+          beatSfx: { every: 1, id: "tick", from: 0.2, to: 2.6 },
+          sfx: [{ t: 0.1, id: "zoom_out" }, { t: 2.8, id: "ding" }]
+        }
+      ],
+      drawWorld: function(ctx, st, sdk) {
+        var pal = sdk.pal;
+        var lt = st.lt, t = st.totalT, mode = st.scene.mode || "intro", cx = 360;
+        var bp = st.beatPulse || 0; // 1.0 on beat, decays to 0.0
+        var sp = st.stepPulse || 0; // 1.0 on eighth-note step
+        var stepIdx = st.stepIdx || 0;
+
+        // 1. Atmospheric Pixel-Art Workshop Backdrop
+        var skyG = ctx.createLinearGradient(0, 0, 0, 1280);
+        if (mode === "heat" || mode === "char" || mode === "clog" || mode === "snap") {
+          skyG.addColorStop(0, "#160d1a"); skyG.addColorStop(0.55, "#2b1219"); skyG.addColorStop(1, "#0b0810");
+        } else if (mode === "rewind") {
+          skyG.addColorStop(0, "#1e293b"); skyG.addColorStop(0.55, "#451a03"); skyG.addColorStop(1, "#0f172a");
+        } else {
+          skyG.addColorStop(0, "#0f1b33"); skyG.addColorStop(0.6, "#1e293b"); skyG.addColorStop(1, "#090f1d");
+        }
+        ctx.fillStyle = skyG; ctx.fillRect(0, 0, 720, 1280);
+
+        // Workshop pegboard dots in background (subtle pulse on beat!)
+        ctx.fillStyle = "rgba(255,255,255," + (0.03 + bp * 0.025) + ")";
+        for (var px = 36; px < 684; px += 28) {
+          for (var py = 250; py < 660; py += 28) ctx.fillRect(px, py, 6, 6);
+        }
+
+        // 2. CHUNKY PIXEL-ART SPINDLE BODY (subtle micro-bounce on beat!)
+        var spTop = 270 - bp * 2.5, spH = 210, spW = 168;
+        var rpm = (mode === "slow") ? 1.2 : (mode === "snap" && lt > 1.1 ? 0 : (mode === "rewind" ? -14 : 6.5));
+        var rotP = ((t * rpm) % 1 + 1) % 1;
+
+        sdk.fillCyl(ctx, cx - spW/2, spTop, spW, spH, 0, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        // Pixel highlight band + dark outline
+        ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.fillRect(cx - 32, spTop + 6, 14, spH - 12);
+        sdk.strokeRR(ctx, cx - spW/2, spTop, spW, spH, 0, "#060911", 5);
+        // Clamp bracket
+        sdk.fillRR(ctx, cx - spW/2 - 14, spTop + 112, spW + 28, 44, 0, pal.metalDark);
+        sdk.strokeRR(ctx, cx - spW/2 - 14, spTop + 112, spW + 28, 44, 0, "#060911", 5);
+        // Nose & ER Collet Nut
+        var noseY = spTop + spH;
+        sdk.fillCyl(ctx, cx - 44, noseY, 88, 36, 0, pal.metalShadow, pal.metalMid, pal.metalLight, pal.metalSpec);
+        sdk.strokeRR(ctx, cx - 44, noseY, 88, 36, 0, "#060911", 4);
+        sdk.fillCyl(ctx, cx - 52, noseY + 34, 104, 42, 0, pal.metalShadow, pal.metalDark, pal.metalMid, pal.metalLight);
+        sdk.strokeRR(ctx, cx - 52, noseY + 34, 104, 42, 0, "#060911", 4);
+
+        // 3. PIXEL-ART OAK WORKPIECE WITH BEAT-SYNCED CHAR/BURN PIXEL BLOCKS!
+        var woodY = 678;
+        sdk.fillRR(ctx, 20, woodY, 680, 260, 0, pal.woodBody);
+        sdk.fillRR(ctx, 20, woodY, 680, 24, 0, pal.woodHi);
+        ctx.fillStyle = pal.woodGrain;
+        for (var wy = 0; wy < 9; wy++) ctx.fillRect(28, woodY + 36 + wy * 24, 664, 5);
+        // Milled slot
+        sdk.fillRR(ctx, cx - 180, woodY, 206, 62, 0, "#140b05");
+
+        // BEAT-SYNCED PIXEL CHAR SPREAD (each beat adds new pixel blocks of char like rust eating metal!)
+        var charBlocks = 0;
+        if (mode === "heat") charBlocks = Math.min(8, Math.floor(lt * 1.6));
+        else if (mode === "char") charBlocks = Math.min(22, 8 + Math.floor(lt * 3.0));
+        else if (mode === "clog" || mode === "snap") charBlocks = 22;
+        else if (mode === "rewind") charBlocks = Math.max(0, Math.floor(22 * (1 - sdk.prog(lt, 0, 2.5))));
+
+        for (var cb = 0; cb < charBlocks; cb++) {
+          var row = Math.floor(cb / 6);
+          var col = (cb % 6) - 2.5;
+          var bxC = cx + col * 14;
+          var byC = woodY + row * 14;
+          ctx.fillStyle = (cb % 3 === 0) ? "#0c0604" : ((cb % 3 === 1) ? "#291208" : "#9a3412");
+          ctx.fillRect(bxC - 7, byC, 14, 14);
+        }
+        // Glowing ember border pulsing ON THE BEAT!
+        if (mode === "heat" || mode === "char" || mode === "clog") {
+          ctx.fillStyle = "rgba(249,115,22," + (0.35 + bp * 0.55) + ")";
+          ctx.fillRect(cx - 34, woodY + 2, 68, 10);
+        }
+        sdk.strokeRR(ctx, 20, woodY, 680, 260, 0, "#060911", 5);
+
+        // 4. SPIRAL CARBIDE ENDMILL
+        var snapped = (mode === "snap" && lt >= 1.1);
+        var snapAnim = snapped ? sdk.easeOut(sdk.prog(lt, 1.1, 2.0)) : 0;
+        var bend = (mode === "clog") ? (sdk.easeInOut(sdk.prog(lt, 0.5, 4.5)) * 0.085 + bp * 0.018) : 0;
+
+        ctx.save();
+        ctx.translate(cx, noseY + 76);
+        ctx.rotate(bend);
+        var bW = 30, bH = 186;
+        if (!snapped) {
+          sdk.fillCyl(ctx, -bW/2, 0, bW, bH, 0, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec);
+          if (mode === "heat" || mode === "char" || mode === "clog") {
+            var hInt = mode === "heat" ? sdk.prog(lt, 0, 4) : 1;
+            var hg = ctx.createLinearGradient(0, bH - 102, 0, bH);
+            hg.addColorStop(0, "rgba(249,115,22,0)");
+            hg.addColorStop(0.45, "rgba(249,115,22," + ((0.6 + bp * 0.35) * hInt) + ")");
+            hg.addColorStop(1, "rgba(239,68,68," + (0.95 * hInt) + ")");
+            ctx.fillStyle = hg; ctx.fillRect(-bW/2, bH - 102, bW, 102);
+          }
+          ctx.save(); ctx.beginPath(); ctx.rect(-bW/2, 24, bW, bH - 24); ctx.clip();
+          var pitch = 30, fOff = rotP * pitch;
+          for (var fl = -1; fl < 8; fl++) {
+            var fy = 24 + fl * pitch - fOff;
+            ctx.strokeStyle = "#060911"; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(-bW/2 - 2, fy + 18); ctx.lineTo(bW/2 + 2, fy); ctx.stroke();
+            if ((mode === "char" || mode === "clog") && fy > 96) {
+              ctx.fillStyle = mode === "clog" ? "#b77942" : "#1c1917";
+              ctx.fillRect(-12, fy + 4, 24, 9);
+            }
+          }
+          ctx.restore();
+          sdk.strokeRR(ctx, -bW/2, 0, bW, bH, 0, "#060911", 4);
+        } else {
+          sdk.fillCyl(ctx, -bW/2, 0, bW, 96, 0, pal.metalDark, pal.metalMid, pal.metalLight, pal.metalSpec);
+          sdk.strokeRR(ctx, -bW/2, 0, bW, 96, 0, "#060911", 4);
+          ctx.save();
+          ctx.translate(snapAnim * 18, 102 + snapAnim * 10);
+          ctx.rotate(snapAnim * 0.45);
+          sdk.fillCyl(ctx, -bW/2, 0, bW, 82, 0, "#7f1d1d", "#ef4444", "#fca5a5", "#ffffff");
+          sdk.strokeRR(ctx, -bW/2, 0, bW, 82, 0, "#060911", 4);
+          ctx.restore();
+          var spP = sdk.prog(lt, 1.1, 2.2);
+          if (spP < 0.98) {
+            for (var sp2 = 0; sp2 < 12; sp2++) {
+              var sa = (sp2 / 12) * Math.PI * 2;
+              var sd = 14 + spP * 92;
+              ctx.fillStyle = sp2 % 2 === 0 ? "#fef08a" : "#f97316";
+              ctx.fillRect(Math.cos(sa) * sd - 4, 98 + Math.sin(sa) * sd - 4, 8, 8);
+            }
+          }
+        }
+        ctx.restore();
+
+        // 5. BEAT-SYNCED PIXEL PARTICLES (Chips & Smoke pop in rhythm with stepIdx!)
+        if (mode === "intro" || mode === "slow") {
+          for (var c = 0; c < 8; c++) {
+            var cp = ((t * (mode === "slow" ? 0.55 : 1.8) + c * 0.13) % 1);
+            var dir = c % 2 === 0 ? 1 : -1;
+            var cSz = 7 + bp * 3;
+            ctx.fillStyle = c % 2 === 0 ? "#fde68a" : "#d99d62";
+            ctx.fillRect(cx + dir * (16 + cp * 86), woodY + 4 - Math.sin(cp * Math.PI) * 52 + cp * 24, cSz, cSz * 0.75);
+          }
+        } else if (mode === "heat" || mode === "char" || mode === "clog") {
+          for (var sm = 0; sm < 8; sm++) {
+            var sp3 = (t * 0.85 + sm * 0.13) % 1;
+            ctx.fillStyle = (sm % 2 === 0 && bp > 0.4) ? "rgba(249,115,22,0.75)" : ("rgba(148,163,184," + (0.55 * (1 - sp3)) + ")");
+            var sz = 10 + sp3 * 18 + bp * 4;
+            ctx.fillRect(cx + Math.sin(stepIdx * 0.7 + sm) * 26 - sz/2, woodY - 12 - sp3 * 88, sz, sz);
+          }
+        }
+      }
+    },
     {
       id: "cnc_spindle_cutaway_v9",
       style: "pixel8bit",
@@ -1785,7 +2110,8 @@
     curTime: 0,
     lastRaf: 0,
     firedSfx: {},
-    scriptFlikiMode: false
+    scriptFlikiMode: false,
+    subMode: "auto"
   };
 
   function getTotalDur() {
@@ -1973,11 +2299,14 @@
       worldCtx.scale(cam.zoom, cam.zoom);
       worldCtx.translate(-cam.x, -cam.y);
       try {
+        var beat = getBeatInfo(t);
         state.cart.drawWorld(worldCtx, {
           lt: info.lt, dur: info.dur, totalT: t,
           sceneIndex: info.index, scene: sc,
           cutaway: cam.cutaway, zoom: cam.zoom,
-          yaw: cam.yaw, pitch: cam.pitch
+          yaw: cam.yaw, pitch: cam.pitch,
+          stepIdx: beat.stepIdx, beatIdx: beat.beatIdx,
+          beatPulse: beat.beatPulse, stepPulse: beat.stepPulse
         }, sdk);
       } catch (err) {
         worldCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2015,38 +2344,65 @@
 
       renderScreenCallouts(ctx, calloutQueue, cam, info.lt, theme, sdk);
 
-      // Clean Top HUD
-      var topGrad = ctx.createLinearGradient(0, 0, 0, 200);
-      topGrad.addColorStop(0, theme.isLight ? "rgba(243,236,216,0.92)" : "rgba(7,11,20,0.88)");
-      topGrad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = topGrad; ctx.fillRect(0, 0, 720, 200);
+      var showSubs = (state.subMode === "on") || (state.subMode === "auto" && !state.cart.noSubtitles);
 
-      sdk.badge(ctx, 166, 98, sc.speedBadge || sc.tag, sc.color, "#0b1121", 14);
-      sdk.badge(ctx, 566, 98, "ZOOM " + cam.zoom.toFixed(1) + "× · " + (info.index + 1) + "/" + state.cart.scenes.length, "rgba(15,23,42,0.85)", "#e2e8f0", 12.5);
+      if (state.cart.pixelUnseen) {
+        // PIXELUNSEEN VIRAL HUD: top-left time counter + punchy outlined short label + optional pointer line!
+        if (sc.timeLabel) {
+          sdk.timeHud(ctx, sc.timeLabel, t / totalDur, sc.color || "#facc15");
+        }
+        if (sc.heroTitle) {
+          var hLines = String(sc.heroTitle).split("\n");
+          for (var hl = 0; hl < hLines.length; hl++) {
+            sdk.pixelText(ctx, hLines[hl], 360, 148 + hl * 58, 52, "#ffffff", 11);
+          }
+          if (sc.heroSub) {
+            sdk.pixelText(ctx, sc.heroSub, 360, 148 + hLines.length * 58 + 10, 30, "#facc15", 8);
+          }
+        } else if (sc.shortLabel) {
+          var popP = sdk.easeOutBack(sdk.prog(info.lt, 0.05, 0.35));
+          var lblY = (sc.labelY || 230) - (1 - popP) * 16;
+          if (sc.pinToY) sdk.pinLine(ctx, sc.pinX || 360, lblY + (sc.shortSub ? 52 : 24), sc.pinToY);
+          sdk.pixelText(ctx, sc.shortLabel, 360, lblY, 36, sc.labelColor || "#ffffff", 9);
+          if (sc.shortSub) {
+            sdk.pixelText(ctx, sc.shortSub, 360, lblY + 36, 21, "#cbd5e1", 6);
+          }
+        }
+      } else {
+        // Standard Clean Top HUD
+        var topGrad = ctx.createLinearGradient(0, 0, 0, 200);
+        topGrad.addColorStop(0, theme.isLight ? "rgba(243,236,216,0.92)" : "rgba(7,11,20,0.88)");
+        topGrad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = topGrad; ctx.fillRect(0, 0, 720, 200);
 
-      ctx.save();
-      ctx.font = "900 28px " + theme.font;
-      ctx.fillStyle = theme.titleColor;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(sc.title, 360, 152, 652);
-      ctx.restore();
+        sdk.badge(ctx, 166, 98, sc.speedBadge || sc.tag, sc.color, "#0b1121", 14);
+        sdk.badge(ctx, 566, 98, "ZOOM " + cam.zoom.toFixed(1) + "× · " + (info.index + 1) + "/" + state.cart.scenes.length, "rgba(15,23,42,0.85)", "#e2e8f0", 12.5);
 
-      // Subtitle card
-      var subY = 838, subH = 178;
-      sdk.fillRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBg);
-      sdk.strokeRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBorder, theme.id === "pixel8bit" ? 4 : 2);
-      var chunks = splitSubChunks(sc.sub, 86);
-      var activeSub = chunks[Math.min(chunks.length - 1, Math.floor((info.lt / Math.max(0.1, info.dur)) * chunks.length))] || "";
-      ctx.save();
-      ctx.font = "700 24px " + theme.font;
-      var lines = sdk.wrapLines(ctx, activeSub, 604), lh = 34;
-      var startY = subY + subH / 2 - ((lines.length - 1) * lh) / 2;
-      ctx.fillStyle = theme.subTextColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      for (var li = 0; li < lines.length; li++) ctx.fillText(lines[li], 360, startY + li * lh, 608);
-      ctx.restore();
+        ctx.save();
+        ctx.font = "900 28px " + theme.font;
+        ctx.fillStyle = theme.titleColor;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(sc.title, 360, 152, 652);
+        ctx.restore();
+      }
 
-      sdk.fillRR(ctx, 34, 1032, 652, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.24)");
-      sdk.fillRR(ctx, 34, 1032, Math.max(8, 652 * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
+      if (showSubs && sc.sub) {
+        var subY = 838, subH = 178;
+        sdk.fillRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBg);
+        sdk.strokeRR(ctx, 34, subY, 652, subH, theme.stageRadius, theme.subBoxBorder, theme.id === "pixel8bit" ? 4 : 2);
+        var chunks = splitSubChunks(sc.sub, 86);
+        var activeSub = chunks[Math.min(chunks.length - 1, Math.floor((info.lt / Math.max(0.1, info.dur)) * chunks.length))] || "";
+        ctx.save();
+        ctx.font = "700 24px " + theme.font;
+        var lines = sdk.wrapLines(ctx, activeSub, 604), lh = 34;
+        var startY = subY + subH / 2 - ((lines.length - 1) * lh) / 2;
+        ctx.fillStyle = theme.subTextColor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (var li = 0; li < lines.length; li++) ctx.fillText(lines[li], 360, startY + li * lh, 608);
+        ctx.restore();
+
+        sdk.fillRR(ctx, 34, 1032, 652, 10, theme.id === "pixel8bit" ? 0 : 5, "rgba(148,163,184,0.24)");
+        sdk.fillRR(ctx, 34, 1032, Math.max(8, 652 * Math.min(1, t / totalDur)), 10, theme.id === "pixel8bit" ? 0 : 5, sc.color);
+      }
 
     } else {
       drawBgAndGrid(ctx, theme, 0, 0, 1);
@@ -2322,6 +2678,13 @@
       document.querySelectorAll("#stylePills .pill").forEach(function(x) { x.classList.toggle("active", x === p); });
       drawFrame(state.curTime);
       if (state.playing && state.musicMode === "auto") startMusic(resolveMusicMode());
+    });
+  });
+  document.querySelectorAll("#subPills .pill").forEach(function(p) {
+    p.addEventListener("click", function() {
+      state.subMode = p.dataset.sub;
+      document.querySelectorAll("#subPills .pill").forEach(function(x) { x.classList.toggle("active", x === p); });
+      drawFrame(state.curTime);
     });
   });
   document.querySelectorAll("#tempoPills .pill").forEach(function(p) {
