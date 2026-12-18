@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio · v9.2</title>
+<title>Reels Studio · v9.3</title>
 <style>
   :root {
     --bg: #070b14;
@@ -132,7 +132,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9.2</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9.3</span></div>
     <nav class="tabs" id="tabNav">
       <button class="tab-btn active" data-tab="player">Плеер</button>
       <button class="tab-btn" data-tab="cartridges">Ролики</button>
@@ -913,7 +913,17 @@
     if (audioCtx.createMediaStreamDestination) {
       mediaDest = audioCtx.createMediaStreamDestination();
       masterGain.connect(mediaDest);
+      // Keep-alive ultra-quiet oscillator so MediaRecorder muxes audio from frame 0 without 5s delay
+      try {
+        var keepOsc = audioCtx.createOscillator();
+        var keepGain = audioCtx.createGain();
+        keepGain.gain.value = 0.00001;
+        keepOsc.connect(keepGain);
+        keepGain.connect(mediaDest);
+        keepOsc.start();
+      } catch (e) {}
     }
+    unlockAudioNow();
   }
 
   function makeNoiseBuffer(dur) {
@@ -1838,10 +1848,15 @@
     var tPitchEnd = target.pitchEnd != null ? target.pitchEnd : tPitch;
     var pitch = info.lt < 1.25 ? sdk.lerp(prevPitch, tPitch, transP) : sdk.lerp(tPitch, tPitchEnd, pushP);
 
-    // Micro camera shake on impact/wobble/break
+    // Timed impact camera shake (decays smoothly over 1-2s instead of shaking the whole scene)
     var shakeAmp = sc.shake || 0;
-    if (sc.mode === "break" && info.lt >= 4.55 && info.lt <= 5.25) {
-      shakeAmp = 10 * (1 - (info.lt - 4.55) / 0.7);
+    if (sc.shakeWindow && info.lt >= sc.shakeWindow.from && info.lt <= sc.shakeWindow.to) {
+      var swDur = Math.max(0.1, sc.shakeWindow.to - sc.shakeWindow.from);
+      var swDecay = 1 - (info.lt - sc.shakeWindow.from) / swDur;
+      shakeAmp = (sc.shakeWindow.amp || 6) * swDecay * swDecay;
+    }
+    if (sc.mode === "break" && info.lt >= 4.55 && info.lt <= 5.45) {
+      shakeAmp = 9 * (1 - (info.lt - 4.55) / 0.9);
     }
     var sx = shakeAmp ? Math.sin(t * 58) * shakeAmp : 0;
     var sy = shakeAmp ? Math.cos(t * 47) * shakeAmp * 0.8 : 0;
@@ -2127,8 +2142,18 @@
     if (state.curTime >= getTotalDur() - 0.05) { state.curTime = 0; state.firedSfx = {}; }
     state.playing = true; state.lastRaf = 0;
     document.getElementById("btnPlay").textContent = "⏸ Пауза";
-    startMusic(resolveMusicMode());
-    startVoiceAt(state.curTime);
+    var mMode = resolveMusicMode();
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().then(function() {
+        if (state.playing) {
+          startMusic(mMode);
+          startVoiceAt(state.curTime);
+        }
+      }).catch(function(){});
+    } else {
+      startMusic(mMode);
+      startVoiceAt(state.curTime);
+    }
     requestAnimationFrame(loop);
   }
 
