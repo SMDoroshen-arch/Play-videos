@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio · v10.2 (Insta Caption)</title>
+<title>Reels Studio · v10.3 (MP4 Fix)</title>
 <style>
   :root {
     --bg: #070b14;
@@ -144,7 +144,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v10.2</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v10.3</span></div>
     <nav class="tabs" id="tabNav">
       <button class="tab-btn active" data-tab="player">Плеер</button>
       <button class="tab-btn" data-tab="cartridges">Ролики</button>
@@ -1290,6 +1290,7 @@
       var view = new DataView(buf);
       var bytes = new Uint8Array(buf);
       var len = bytes.length;
+      var moovTimescale = 1000;
       function readStr(off) { return String.fromCharCode(bytes[off], bytes[off+1], bytes[off+2], bytes[off+3]); }
       function patchBoxes(start, end) {
         var pos = start;
@@ -1298,20 +1299,52 @@
           if (size === 0) size = end - pos;
           if (size < 8 || pos + size > end) break;
           var type = readStr(pos + 4);
-          if (type === "moov" || type === "trak" || type === "mdia") {
+          if (type === "moov" || type === "trak" || type === "mdia" || type === "mvex" || type === "minf" || type === "edts") {
             patchBoxes(pos + 8, pos + size);
-          } else if (type === "mvhd" || type === "mdhd") {
+          } else if (type === "mvhd") {
             var ver = bytes[pos + 8];
             if (ver === 0 && pos + 28 <= end) {
               var ts = view.getUint32(pos + 20, false);
-              if (ts > 0) view.setUint32(pos + 24, Math.round(durationSec * ts), false);
+              if (ts > 0) { moovTimescale = ts; view.setUint32(pos + 24, Math.round(durationSec * ts), false); }
             } else if (ver === 1 && pos + 40 <= end) {
               var ts1 = view.getUint32(pos + 28, false);
               if (ts1 > 0) {
+                moovTimescale = ts1;
                 var d64 = Math.round(durationSec * ts1);
                 view.setUint32(pos + 32, Math.floor(d64 / 4294967296), false);
                 view.setUint32(pos + 36, d64 >>> 0, false);
               }
+            }
+          } else if (type === "tkhd") {
+            var tver = bytes[pos + 8];
+            if (tver === 0 && pos + 36 <= end) {
+              view.setUint32(pos + 28, Math.round(durationSec * moovTimescale), false);
+            } else if (tver === 1 && pos + 48 <= end) {
+              var td64 = Math.round(durationSec * moovTimescale);
+              view.setUint32(pos + 36, Math.floor(td64 / 4294967296), false);
+              view.setUint32(pos + 40, td64 >>> 0, false);
+            }
+          } else if (type === "mdhd") {
+            var mver = bytes[pos + 8];
+            if (mver === 0 && pos + 28 <= end) {
+              var mts = view.getUint32(pos + 20, false);
+              if (mts > 0) view.setUint32(pos + 24, Math.round(durationSec * mts), false);
+            } else if (mver === 1 && pos + 40 <= end) {
+              var mts1 = view.getUint32(pos + 28, false);
+              if (mts1 > 0) {
+                var md64 = Math.round(durationSec * mts1);
+                view.setUint32(pos + 32, Math.floor(md64 / 4294967296), false);
+                view.setUint32(pos + 36, md64 >>> 0, false);
+              }
+            }
+          } else if (type === "mehd") {
+            var ever = bytes[pos + 8];
+            if (ever === 0 && pos + 16 <= end) {
+              view.setUint32(pos + 12, Math.round(durationSec * moovTimescale), false);
+            } else if (ever === 1 && pos + 20 <= end) {
+              var ed64 = Math.round(durationSec * moovTimescale);
+              view.setUint32(pos + 12, Math.floor(ed64 / 4294967296), false);
+              view.setUint32(pos + 16, ed64 >>> 0, false);
             }
           }
           pos += size;
@@ -2546,13 +2579,13 @@
   // =========================================================================
   // 8. EXPORT (MediaRecorder + fixMP4Buffer)
   // =========================================================================
-  var recorder = null, recChunks = [], recAborted = false;
+  var recorder = null, recChunks = [], recAborted = false, recStartMs = 0;
 
   function startExport() {
     if (state.exporting) return;
     if (!canvas.captureStream || typeof MediaRecorder === "undefined") { setExportStatus("MediaRecorder не поддерживается", true); return; }
     ensureAudio(); stopPlayback();
-    state.curTime = 0; state.firedSfx = {}; recChunks = []; recAborted = false; state.exporting = true;
+    state.curTime = 0; state.firedSfx = {}; recChunks = []; recAborted = false; recStartMs = performance.now(); state.exporting = true;
 
     var tracks = canvas.captureStream(30).getVideoTracks();
     if (mediaDest && mediaDest.stream) {
@@ -2577,7 +2610,8 @@
       if (recAborted || recChunks.length === 0) { setExportStatus("Отменено", false); return; }
       var isMp4 = (mime || "").indexOf("mp4") !== -1;
       var blob = new Blob(recChunks, { type: mime || "video/webm" });
-      var durSec = getTotalDur();
+      var elapsedSec = recStartMs ? Math.max(1, (performance.now() - recStartMs) / 1000) : getTotalDur();
+      var durSec = Math.max(state.curTime, elapsedSec);
       if (isMp4 && blob.arrayBuffer) {
         blob.arrayBuffer().then(function(ab) {
           downloadBlob(new Blob([fixMP4Buffer(ab, durSec)], { type: "video/mp4" }), state.cart.id + ".mp4");
