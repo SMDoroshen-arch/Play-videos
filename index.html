@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Reels Studio · v9.1</title>
+<title>Reels Studio · v9.2</title>
 <style>
   :root {
     --bg: #070b14;
@@ -132,7 +132,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9.1</span></div>
+    <div class="brand"><span class="brand-dot"></span><span>Reels Studio v9.2</span></div>
     <nav class="tabs" id="tabNav">
       <button class="tab-btn active" data-tab="player">Плеер</button>
       <button class="tab-btn" data-tab="cartridges">Ролики</button>
@@ -759,12 +759,104 @@
       ctx.restore();
     }
 
+    // Extruded 3D Mechanical Gear (side thickness + metallic bevel + hub + bolts + keyway)
+    function gear3D(ctx, cx, cy, teeth, rOut, rIn, rot, dx, dy, cFace, cDark, cSpec, strokeC) {
+      var n = teeth || 12;
+      var ex = dx != null ? dx : 10, ey = dy != null ? dy : 6;
+      function traceGear(ox, oy) {
+        ctx.beginPath();
+        for (var i = 0; i < n; i++) {
+          var a0 = rot + (i / n) * Math.PI * 2;
+          var a1 = rot + ((i + 0.22) / n) * Math.PI * 2;
+          var a2 = rot + ((i + 0.54) / n) * Math.PI * 2;
+          var a3 = rot + ((i + 0.78) / n) * Math.PI * 2;
+          var p0x = ox + Math.cos(a0) * rIn, p0y = oy + Math.sin(a0) * rIn;
+          if (i === 0) ctx.moveTo(p0x, p0y); else ctx.lineTo(p0x, p0y);
+          ctx.lineTo(ox + Math.cos(a1) * rOut, oy + Math.sin(a1) * rOut);
+          ctx.lineTo(ox + Math.cos(a2) * rOut, oy + Math.sin(a2) * rOut);
+          ctx.lineTo(ox + Math.cos(a3) * rIn, oy + Math.sin(a3) * rIn);
+        }
+        ctx.closePath();
+      }
+      ctx.save();
+      // 3D Extruded back layers for real thickness
+      var steps = 5;
+      for (var s = steps; s >= 1; s--) {
+        var f = s / steps;
+        traceGear(cx + ex * f, cy + ey * f);
+        ctx.fillStyle = s === steps ? "rgba(0,0,0,0.45)" : (cDark || pal.metalShadow);
+        ctx.fill();
+        if (s === steps - 1 && strokeC) { ctx.strokeStyle = strokeC; ctx.lineWidth = 1.5; ctx.stroke(); }
+      }
+      // Front metallic face with radial specular gradient
+      traceGear(cx, cy);
+      var g = ctx.createRadialGradient(cx - rOut * 0.28, cy - rOut * 0.28, rIn * 0.15, cx, cy, rOut);
+      g.addColorStop(0, cSpec || pal.metalSpec);
+      g.addColorStop(0.55, cFace || pal.metalLight);
+      g.addColorStop(1, cDark || pal.metalDark);
+      ctx.fillStyle = g;
+      ctx.fill();
+      if (strokeC) { ctx.strokeStyle = strokeC; ctx.lineWidth = isPixel ? 3 : 2.2; ctx.stroke(); }
+
+      // Recessed inner web ring
+      ctx.beginPath(); ctx.arc(cx, cy, rIn * 0.72, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fill();
+      ctx.strokeStyle = strokeC || pal.ink; ctx.lineWidth = 1.5; ctx.stroke();
+
+      // 4 lightning holes / bolts rotating with gear
+      for (var b = 0; b < 4; b++) {
+        var ba = rot + (b / 4) * Math.PI * 2;
+        var bx = cx + Math.cos(ba) * (rIn * 0.52), by = cy + Math.sin(ba) * (rIn * 0.52);
+        ctx.fillStyle = pal.metalShadow;
+        ctx.beginPath(); ctx.arc(bx, by, Math.max(3, rIn * 0.11), 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Center shaft boss + keyway
+      ctx.fillStyle = pal.metalDark;
+      ctx.beginPath(); ctx.arc(cx, cy, rIn * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(rot);
+      ctx.fillStyle = pal.warn;
+      ctx.fillRect(-3.5, -rIn * 0.34, 7, rIn * 0.22);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // 3D Shaded Helical Coil Spring between (x1,y1) and (x2,y2)
+    function spring(ctx, x1, y1, x2, y2, coils, width, color) {
+      var n = coils || 6, w = width || 14;
+      var dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+      if (len < 4) return;
+      var ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.translate(x1, y1); ctx.rotate(ang);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      // Shadow pass
+      ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(0, 2);
+      for (var i = 0; i < n; i++) {
+        var sx = (i + 0.25) * (len / n), ex = (i + 0.75) * (len / n);
+        ctx.lineTo(sx, -w/2 + 2); ctx.lineTo(ex, w/2 + 2);
+      }
+      ctx.lineTo(len, 2); ctx.stroke();
+      // Metallic wire pass
+      ctx.strokeStyle = color || pal.metalLight; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      for (var j = 0; j < n; j++) {
+        var sx2 = (j + 0.25) * (len / n), ex2 = (j + 0.75) * (len / n);
+        ctx.lineTo(sx2, -w/2); ctx.lineTo(ex2, w/2);
+      }
+      ctx.lineTo(len, 0); ctx.stroke();
+      ctx.restore();
+    }
+
     return {
       W: STAGE_W, H: STAGE_H, cx: STAGE_W/2, cy: STAGE_H/2,
       FONT: font, style: theme.id, theme: theme, pal: pal,
       colors: { bg: theme.bgBot, accent: pal.accent, warn: pal.warn, ok: pal.ok, err: pal.danger },
       clamp: clamp, lerp: lerp, prog: prog, easeOut: easeOut, easeInOut: easeInOut, easeOutBack: easeOutBack,
-      glow: glow, rr: rr, arc: arc, fillRR: fillRR, fillCyl: fillCyl, fillCyl3D: fillCyl3D, project3D: project3D, box3D: box3D, strokeRR: strokeRR,
+      glow: glow, rr: rr, arc: arc, fillRR: fillRR, fillCyl: fillCyl, fillCyl3D: fillCyl3D, project3D: project3D, box3D: box3D, gear3D: gear3D, spring: spring, strokeRR: strokeRR,
       card: card, text: text, wrapLines: wrapLines, badge: badge,
       arrow: arrow, doubleArrow: doubleArrow, callout: callout, pinCallout: pinCallout,
       droplet: droplet, molecule: molecule, loupe: loupe, meter: meter,
@@ -789,9 +881,19 @@
   var musicTimer = null, musicStep = 0;
   var voiceBuffer = null, voiceSource = null, voiceName = "";
 
+  function unlockAudioNow() {
+    if (!audioCtx) return;
+    try {
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(function(){});
+      var b = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+      var s = audioCtx.createBufferSource();
+      s.buffer = b; s.connect(audioCtx.destination); s.start(0);
+    } catch (e) {}
+  }
+
   function ensureAudio() {
     if (audioCtx) {
-      if (audioCtx.state === "suspended") audioCtx.resume().catch(function(){});
+      unlockAudioNow();
       return;
     }
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -935,62 +1037,82 @@
     return state.cart.music || "science";
   }
 
+  var activeMusicMode = "none";
+  var lastMusicStepPlayed = -1;
+
+  function playMusicStep(mode, stepIdx) {
+    if (!mode || mode === "none" || !audioCtx || !musicGain) return;
+    var tr = MUSIC_TRACKS[mode] || MUSIC_TRACKS.science;
+    var stepSec = (60 / tr.bpm) / 2;
+    var now = audioCtx.currentTime;
+    var duck = voiceBuffer ? 0.42 : 1.0;
+
+    // Lead arpeggio note
+    var freq = tr.lead[stepIdx % tr.lead.length];
+    var o = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    var flt = audioCtx.createBiquadFilter();
+    flt.type = "lowpass";
+    flt.frequency.setValueAtTime(tr.wave === "sawtooth" ? 1300 : (tr.wave === "square" ? 1500 : 2400), now);
+    o.type = tr.wave;
+    o.frequency.setValueAtTime(freq, now);
+    var leadVol = (tr.wave === "sine" ? 0.22 : 0.13) * duck;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(leadVol, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + stepSec * 0.92);
+    o.connect(flt); flt.connect(g); g.connect(musicGain);
+    o.start(now); o.stop(now + stepSec);
+
+    // Bass pulse + soft kick on every 2 steps (immediately audible at t=0.00s!)
+    if (stepIdx % 2 === 0) {
+      var bFreq = tr.bass[Math.floor(stepIdx / 2) % tr.bass.length];
+      var ob = audioCtx.createOscillator();
+      var gb = audioCtx.createGain();
+      ob.type = "triangle";
+      ob.frequency.setValueAtTime(bFreq, now);
+      gb.gain.setValueAtTime(0.0001, now);
+      gb.gain.linearRampToValueAtTime(0.24 * duck, now + 0.014);
+      gb.gain.exponentialRampToValueAtTime(0.0001, now + stepSec * 1.85);
+      ob.connect(gb); gb.connect(musicGain);
+      ob.start(now); ob.stop(now + stepSec * 1.9);
+
+      if (stepIdx % 4 === 0 && mode !== "ambient") {
+        var ok = audioCtx.createOscillator();
+        var gk = audioCtx.createGain();
+        ok.type = "sine";
+        ok.frequency.setValueAtTime(115, now);
+        ok.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+        gk.gain.setValueAtTime(0.26 * duck, now);
+        gk.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+        ok.connect(gk); gk.connect(musicGain);
+        ok.start(now); ok.stop(now + 0.11);
+      }
+    }
+  }
+
+  function updateMusicForTime(t) {
+    if (!state.playing || !activeMusicMode || activeMusicMode === "none") return;
+    var tr = MUSIC_TRACKS[activeMusicMode] || MUSIC_TRACKS.science;
+    var stepSec = (60 / tr.bpm) / 2;
+    var stepIdx = Math.floor(Math.max(0, t) / stepSec);
+    if (stepIdx !== lastMusicStepPlayed) {
+      lastMusicStepPlayed = stepIdx;
+      playMusicStep(activeMusicMode, stepIdx);
+    }
+  }
+
   function startMusic(mode) {
     stopMusic();
-    if (!mode || mode === "none") return;
+    activeMusicMode = mode || "none";
+    lastMusicStepPlayed = -1;
+    if (activeMusicMode === "none") return;
     ensureAudio();
-    if (!audioCtx || !musicGain) return;
-    var tr = MUSIC_TRACKS[mode] || MUSIC_TRACKS.science;
-    musicStep = 0;
-    var stepSec = (60 / tr.bpm) / 2;
-
-    function tickMusic() {
-      if (!audioCtx || !musicGain || !state.playing) return;
-      var now = audioCtx.currentTime;
-      var duck = voiceBuffer ? 0.42 : 1.0;
-
-      var freq = tr.lead[musicStep % tr.lead.length];
-      var o = audioCtx.createOscillator();
-      var g = audioCtx.createGain();
-      var flt = audioCtx.createBiquadFilter();
-      flt.type = "lowpass";
-      flt.frequency.setValueAtTime(tr.wave === "sawtooth" ? 1100 : (tr.wave === "square" ? 1400 : 2200), now);
-      o.type = tr.wave;
-      o.frequency.setValueAtTime(freq, now);
-      var leadVol = (tr.wave === "sine" ? 0.16 : 0.09) * duck;
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(leadVol, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + stepSec * 0.92);
-      o.connect(flt); flt.connect(g); g.connect(musicGain);
-      o.start(now); o.stop(now + stepSec);
-
-      if (musicStep % 2 === 0) {
-        var bFreq = tr.bass[Math.floor(musicStep / 2) % tr.bass.length];
-        var ob = audioCtx.createOscillator();
-        var gb = audioCtx.createGain();
-        ob.type = "triangle";
-        ob.frequency.setValueAtTime(bFreq, now);
-        gb.gain.setValueAtTime(0.0001, now);
-        gb.gain.linearRampToValueAtTime(0.18 * duck, now + 0.018);
-        gb.gain.exponentialRampToValueAtTime(0.0001, now + stepSec * 1.85);
-        ob.connect(gb); gb.connect(musicGain);
-        ob.start(now); ob.stop(now + stepSec * 1.9);
-      }
-      musicStep++;
-    }
-
-    // Fire step 0 IMMEDIATELY at t=0.00s (no initial delay!)
-    if (audioCtx.state === "running") {
-      tickMusic();
-    } else {
-      audioCtx.resume().then(function() {
-        if (state.playing && musicStep === 0) tickMusic();
-      }).catch(function(){});
-    }
-    musicTimer = setInterval(tickMusic, Math.round(stepSec * 1000));
+    updateMusicForTime(state.curTime);
   }
 
   function stopMusic() {
+    activeMusicMode = "none";
+    lastMusicStepPlayed = -1;
     if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
   }
 
@@ -1994,6 +2116,7 @@
       stopPlayback(); return;
     }
     triggerSfxForTime(state.curTime);
+    updateMusicForTime(state.curTime);
     drawFrame(state.curTime);
     updateTimeUI();
     requestAnimationFrame(loop);
